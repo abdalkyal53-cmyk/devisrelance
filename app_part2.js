@@ -23,6 +23,7 @@ function shell() {
       <nav class="side-nav">
         ${[['Pilotage', ['dashboard', 'quotes', 'clients']], ['Relances', ['sequences', 'messages']], ['Analyse', ['stats']], ['Compte', ['settings', 'billing']]]
           .map(([label, keys]) => `<div class="side-label">${label}</div>` + keys.map(k => { const row = NAV.find(n => n[0] === k); return `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[row[2]]}<span>${row[1]}</span></a>`; }).join('')).join('')}
+        ${isAdminUser() ? `<div class="side-label">Administration</div><a class="side-link ${S.page === 'admin' ? 'on' : ''}" href="#/admin">${I.shield || I.cog}<span>Administrateur</span></a>` : ''}
       </nav>
       <div class="side-foot">
         <div class="user-chip" id="user-chip">
@@ -38,7 +39,7 @@ function shell() {
     <div class="main">
       <header class="topbar">
         <button class="icon-btn burger" id="burger">${I.menu}</button>
-        <div class="top-title"><span class="tt-name">${(NAV.find(n => n[0] === S.page) || ['', 'Tableau de bord'])[1]}</span><span class="tt-date">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
+        <div class="top-title"><span class="tt-name">${S.page === 'admin' ? 'Administrateur' : (NAV.find(n => n[0] === S.page) || ['', 'Tableau de bord'])[1]}</span><span class="tt-date">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
         <div class="search">${I.search}<input id="global-search" placeholder="Rechercher un devis, un client…" value="${esc(S.q)}"/></div>
         <button class="icon-btn" id="bell" title="Notifications">${I.bell}${S.activities.length ? '<span class="dot"></span>' : ''}</button>
         <a class="btn primary" href="#/quotes" id="new-quote-top" style="white-space:nowrap">＋ Nouveau devis</a>

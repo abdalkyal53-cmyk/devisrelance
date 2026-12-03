@@ -105,6 +105,18 @@ function pageSettings(tab) {
       <div class="field"><label>SIRET</label><input name="siret" value="${esc(co.siret || '')}" placeholder="14 chiffres"/></div></div>
       <div class="field"><label>Adresse</label><input name="address" value="${esc(co.address || '')}"/></div>
       <div class="row2"><div class="field"><label>Téléphone</label><input name="phone" value="${esc(co.phone || '')}"/></div><div class="field"><label>E-mail</label><input name="email" value="${esc(co.email || '')}"/></div></div>
+      <div class="field"><label>Logo de l'entreprise</label>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div style="width:78px;height:78px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden">
+            ${co.logo_url ? `<img src="${esc(co.logo_url)}" style="max-width:100%;max-height:100%"/>` : '<span class="small muted">Aucun</span>'}
+          </div>
+          <div>
+            <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:220px"/>
+            ${co.logo_url ? '<div style="margin-top:8px"><button type="button" class="btn" onclick="drLogoRemove()">Retirer le logo</button></div>' : ''}
+            <p class="small muted" style="margin:6px 0 0">PNG ou JPG, 2 Mo maximum. Il apparaît en haut de chaque devis.</p>
+          </div>
+        </div>
+      </div>
       <div class="field"><label>Signature des messages</label><textarea name="signature" placeholder="Benali Rénovation — 06 12 34 56 78">${esc(co.signature || '')}</textarea></div>
       <button class="btn primary">Enregistrer</button></form>`,
     auto: `<form id="f-auto">

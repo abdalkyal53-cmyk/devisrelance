@@ -95,7 +95,7 @@ function pageSettings(tab) {
   const m = S.session.user.user_metadata || {};
   const co = S.company || {};
   const st = S.settings || {};
-  const tabs = [['profil', 'Profil'], ['entreprise', 'Entreprise'], ['auto', 'Automatisations'], ['notif', 'Notifications'], ['integr', 'Intégrations']];
+  const tabs = [['profil', 'Profil'], ['entreprise', 'Entreprise'], ['connex', 'Connexions'], ['auto', 'Automatisations'], ['notif', 'Notifications'], ['integr', 'Intégrations']];
   const body = {
     profil: `<form id="f-profil"><div class="row2"><div class="field"><label>Prénom</label><input name="first_name" value="${esc(m.first_name || '')}"/></div><div class="field"><label>Nom</label><input name="last_name" value="${esc(m.last_name || '')}"/></div></div>
       <div class="field"><label>E-mail</label><input value="${esc(S.session.user.email)}" disabled/></div>
@@ -105,6 +105,8 @@ function pageSettings(tab) {
       <div class="field"><label>SIRET</label><input name="siret" value="${esc(co.siret || '')}" placeholder="14 chiffres"/></div></div>
       <div class="field"><label>Adresse</label><input name="address" value="${esc(co.address || '')}"/></div>
       <div class="row2"><div class="field"><label>Téléphone</label><input name="phone" value="${esc(co.phone || '')}"/></div><div class="field"><label>E-mail</label><input name="email" value="${esc(co.email || '')}"/></div></div>
+      <div class="row2"><div class="field"><label>Site ou lien de l'entreprise</label><input name="website" value="${esc(co.website || '')}" placeholder="www.mon-entreprise.fr"/></div><div class="field"><label>WhatsApp</label><input name="whatsapp" value="${esc(co.whatsapp || '')}" placeholder="06 12 34 56 78"/></div></div>
+      <div class="field"><label>Description (facultatif)</label><textarea name="description" rows="2" placeholder="Ce que vous faites, en une phrase.">${esc(co.description || '')}</textarea></div>
       <div class="field"><label>Logo de l'entreprise</label>
         <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
           <div style="width:78px;height:78px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden">
@@ -119,6 +121,27 @@ function pageSettings(tab) {
       </div>
       <div class="field"><label>Signature des messages</label><textarea name="signature" placeholder="Benali Rénovation — 06 12 34 56 78">${esc(co.signature || '')}</textarea></div>
       <button class="btn primary">Enregistrer</button></form>`,
+    connex: `<form id="f-connex">
+      <p class="small muted" style="margin:0 0 18px">Reliez vos canaux une seule fois : les relances partiront de votre WhatsApp, de votre numéro ou de votre adresse, selon ce que le client a laissé.</p>
+      <div class="connex-grid">
+        <div class="connex-card ${co.whatsapp && st.whatsapp_enabled !== false ? 'on' : ''}">
+          <div class="connex-head"><span class="connex-ico">WA</span><div><strong>WhatsApp</strong><span>${co.whatsapp && st.whatsapp_enabled !== false ? 'Connecté' : 'Non connecté'}</span></div></div>
+          <div class="field"><label>Numéro WhatsApp</label><input name="whatsapp" value="${esc(co.whatsapp || co.phone || '')}" placeholder="06 12 34 56 78"/></div>
+          <label class="switch"><input type="checkbox" name="whatsapp_enabled" ${st.whatsapp_enabled !== false ? 'checked' : ''}/> Recevoir et envoyer les relances sur WhatsApp</label>
+        </div>
+        <div class="connex-card ${co.phone && st.sms_enabled !== false ? 'on' : ''}">
+          <div class="connex-head"><span class="connex-ico sms">SMS</span><div><strong>Téléphone</strong><span>${co.phone ? 'Numéro enregistré' : 'Aucun numéro'}</span></div></div>
+          <div class="field"><label>Numéro de téléphone</label><input name="phone" value="${esc(co.phone || '')}" placeholder="06 12 34 56 78"/></div>
+          <label class="switch"><input type="checkbox" name="sms_enabled" ${st.sms_enabled !== false ? 'checked' : ''}/> Autoriser les relances par SMS</label>
+        </div>
+        <div class="connex-card ${co.email ? 'on' : ''}">
+          <div class="connex-head"><span class="connex-ico mail">@</span><div><strong>E-mail</strong><span>${co.email ? esc(co.email) : 'Non renseigné'}</span></div></div>
+          <div class="field"><label>Adresse e-mail de l'entreprise</label><input name="email" value="${esc(co.email || '')}" placeholder="contact@mon-entreprise.fr"/></div>
+          <label class="switch"><input type="checkbox" name="notify_email" ${st.notify_email !== false ? 'checked' : ''}/> Recevoir les alertes par e-mail</label>
+        </div>
+      </div>
+      <button class="btn primary" style="margin-top:6px">Enregistrer mes connexions</button>
+      <p class="small muted" style="margin-top:12px">Les envois réels nécessitent l'activation du fournisseur (Twilio / Meta) côté serveur. Vos coordonnées restent privées et ne sont jamais partagées.</p></form>`,
     auto: `<form id="f-auto">
       <div class="field"><label><input type="checkbox" name="autopilot" ${st.autopilot !== false ? 'checked' : ''}/> Activer les relances automatiques</label></div>
       <div class="field"><label><input type="checkbox" name="sms_enabled" ${st.sms_enabled !== false ? 'checked' : ''}/> Canal SMS</label></div>

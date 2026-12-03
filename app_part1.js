@@ -57,6 +57,14 @@ function authScreen(mode) {
         <form id="auth-form">
           ${signup ? `<div class="row2"><div class="field"><label>Prénom</label><input name="first_name" required placeholder="Karim"/></div><div class="field"><label>Nom</label><input name="last_name" required placeholder="Benali"/></div></div>
           <div class="field"><label>Entreprise</label><input name="company" required placeholder="Benali Rénovation"/></div>
+          <div class="field"><label>Logo de l'entreprise — facultatif</label>
+            <div class="logo-pick"><div class="logo-preview" id="su-logo-prev"><span>Logo</span></div>
+            <div><input type="file" name="logo" id="su-logo" accept="image/png,image/jpeg,image/webp"/>
+            <p class="small muted" style="margin:6px 0 0">PNG ou JPG, 2 Mo max. Il apparaîtra sur tous vos devis, sans le remettre à chaque fois.</p></div></div>
+          </div>
+          <div class="row2"><div class="field"><label>Site ou lien de l'entreprise</label><input name="website" placeholder="www.mon-entreprise.fr"/></div>
+          <div class="field"><label>WhatsApp</label><input name="whatsapp" placeholder="06 12 34 56 78"/></div></div>
+          <div class="field"><label>Description — facultatif</label><textarea name="description" rows="2" placeholder="Rénovation intérieure, plomberie, électricité à Lyon."></textarea></div>
           <div class="field"><label>Téléphone</label><input name="phone" required placeholder="06 12 34 56 78"/></div>` : ''}
           <div class="field"><label>E-mail ou code administrateur</label><input type="text" name="email" required placeholder="vous@entreprise.fr" autocomplete="username"/></div>
           <div class="field"><label>Mot de passe</label><input type="password" name="password" required ${signup ? 'minlength="8"' : ''} placeholder="${signup ? '8 caractères minimum' : 'Votre mot de passe'}" autocomplete="${signup ? 'new-password' : 'current-password'}"/></div>
@@ -99,9 +107,49 @@ function authScreen(mode) {
       btn.disabled = false; btn.textContent = 'Créer mon compte';
       return;
     }
+    if (signup) { try { await drSignupProfile(f); } catch (err) { console.warn(err); } }
     location.hash = '#/dashboard'; location.reload();
   });
 }
+
+async function drImageDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(); const rd = new FileReader();
+    rd.onload = () => { img.onload = () => {
+      const max = 480; let w = img.width, h = img.height;
+      if (w > h && w > max) { h = Math.round(h * max / w); w = max; } else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/png'));
+    }; img.onerror = reject; img.src = rd.result; };
+    rd.onerror = reject; rd.readAsDataURL(file);
+  });
+}
+
+function drPreviewLogo(input) {
+  const box = document.getElementById('su-logo-prev'); if (!box) return;
+  const f = input.files && input.files[0];
+  if (!f) { box.innerHTML = '<span>Logo</span>'; return; }
+  if (f.size > 2 * 1024 * 1024) { toast('Logo trop lourd : 2 Mo maximum.', true); input.value = ''; return; }
+  const url = URL.createObjectURL(f);
+  box.innerHTML = '<img src="' + url + '" alt="logo"/>';
+}
+
+async function drSignupProfile(f) {
+  const uid = S.session.user.id;
+  const file = f.get('logo');
+  let logo_url = null;
+  if (file && file.size) logo_url = await drImageDataUrl(file);
+  const payload = {
+    name: f.get('company'), phone: f.get('phone'), whatsapp: f.get('whatsapp'),
+    website: f.get('website'), description: f.get('description'), email: f.get('email')
+  };
+  if (logo_url) payload.logo_url = logo_url;
+  const { data: co } = await sb.from('dr_companies').select('id').eq('owner', uid).maybeSingle();
+  if (co) await sb.from('dr_companies').update(payload).eq('id', co.id);
+}
+
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 'su-logo') drPreviewLogo(e.target); });
 
 function resetScreen() {
   $('#root').innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;padding:22px">

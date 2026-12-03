@@ -838,3 +838,7 @@ body:has(.overlay){overflow:hidden}
   .modal-foot .btn,.modal-foot a.btn{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.25;padding:12px 14px;font-size:14.5px}
   .modal-foot .btn.danger{order:99}
 }
+
+
+/* Contour visible au clavier */
+:focus-visible{outline:2px solid #C08457;outline-offset:2px;border-radius:8px}

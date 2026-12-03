@@ -1,11 +1,5 @@
 # DevisRelance
 
-Application de relance automatique des devis pour les artisans du batiment.
+Site statique publie sur GitHub Pages.
 
-- Site : https://abdalkyal53-cmyk.github.io/devisrelance/
-- Application : https://abdalkyal53-cmyk.github.io/devisrelance/app.html
-- Administrateur : code 21235 / mot de passe 35
-
-Theme sombre chaud, verre depoli, accent corail.
-
-build 2026-12-03T20:33
+Dernier declenchement de build : 2026-12-03T21:07:09.289Z

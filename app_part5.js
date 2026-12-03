@@ -1,0 +1,126 @@
+
+/* ---------- Actions ---------- */
+async function apiSend(quoteId, immediate) {
+  const t = (await sb.auth.getSession()).data.session;
+  const r = await fetch('api/send', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (t ? t.access_token : '') }, body: JSON.stringify({ quote_id: quoteId, immediate: !!immediate }) });
+  return await r.json().catch(() => ({ error: 'Réponse invalide du serveur' }));
+}
+
+async function sendNow(id) {
+  toast('Envoi en cours…');
+  const out = await apiSend(id, true);
+  if (out.error) { toast(out.message || out.error, true); return; }
+  toast(out.notice || 'Relance traitée.');
+  closeModal(); await loadContext(); renderPage();
+}
+
+async function markSigned(id) {
+  const q = S.quotes.find(x => x.id === id);
+  if (!q) return;
+  if (!confirm('Marquer ce devis comme signé ? Toutes les relances seront arrêtées.')) return;
+  const { error } = await sb.rpc('dr_sign_quote', { p_quote: id, p_amount: q.amount_cents });
+  if (error) return toast(error.message, true);
+  toast('Devis signé, relances arrêtées.'); closeModal(); await loadContext(); renderPage();
+}
+
+async function stopQuote(id) {
+  if (!confirm('Arrêter toutes les relances de ce devis ?')) return;
+  const { error } = await sb.rpc('dr_stop_quote', { p_quote: id, p_reason: 'manuel' });
+  if (error) return toast(error.message, true);
+  toast('Relances arrêtées.'); closeModal(); await loadContext(); renderPage();
+}
+
+async function deleteQuote(id) {
+  if (!confirm('Supprimer définitivement ce devis et son historique ?')) return;
+  const { error } = await sb.from('dr_quotes').delete().eq('id', id);
+  if (error) return toast(error.message, true);
+  toast('Devis supprimé.'); closeModal(); await loadContext(); renderPage();
+}
+
+async function deleteClient(id) {
+  if (!confirm('Supprimer ce client ? Ses devis seront détachés.')) return;
+  const { error } = await sb.from('dr_clients').delete().eq('id', id);
+  if (error) return toast(error.message, true);
+  toast('Client supprimé.'); closeModal(); await loadContext(); renderPage();
+}
+
+async function toggleBlock(id) {
+  const c = S.clients.find(x => x.id === id); if (!c) return;
+  const { error } = await sb.from('dr_clients').update({ blocked: !c.blocked }).eq('id', id);
+  if (error) return toast(error.message, true);
+  toast(c.blocked ? 'Client débloqué.' : 'Le client ne sera plus relancé.'); closeModal(); await loadContext(); renderPage();
+}
+
+async function toggleStep(id) {
+  const st = S.steps.find(x => x.id === id); if (!st) return;
+  const { error } = await sb.from('dr_steps').update({ active: !st.active }).eq('id', id);
+  if (error) return toast(error.message, true);
+  await loadContext(); pageSequences();
+}
+
+async function removeStep(id) {
+  if (!confirm('Supprimer cette étape de la séquence ?')) return;
+  const { error } = await sb.from('dr_steps').delete().eq('id', id);
+  if (error) return toast(error.message, true);
+  await loadContext(); pageSequences();
+}
+
+function bindSettingsForms(tab) {
+  const saveErr = (e) => toast(e.message || String(e), true);
+  if (tab === 'profil') $('#f-profil').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const { error } = await sb.auth.updateUser({ data: { first_name: f.get('first_name'), last_name: f.get('last_name'), phone: f.get('phone') } });
+    if (error) return saveErr(error);
+    toast('Profil enregistré.'); await loadContext(); shell();
+  });
+  if (tab === 'entreprise') $('#f-company').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const { error } = await sb.from('dr_companies').update({ name: f.get('name'), siret: f.get('siret'), address: f.get('address'), phone: f.get('phone'), email: f.get('email'), signature: f.get('signature') }).eq('id', S.company.id);
+    if (error) return saveErr(error);
+    toast('Entreprise enregistrée.'); await loadContext(); shell();
+  });
+  if (tab === 'auto' || tab === 'notif') {
+    const id = tab === 'auto' ? '#f-auto' : '#f-notif';
+    $(id).addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = new FormData(e.target);
+      const payload = {};
+      ['autopilot', 'sms_enabled', 'whatsapp_enabled', 'skip_weekend', 'notify_email', 'notify_reply', 'notify_signed', 'notify_failure'].forEach(k => { payload[k] = f.get(k) === 'on'; });
+      if (tab === 'auto') { payload.send_from_hour = Number(f.get('send_from_hour')); payload.send_to_hour = Number(f.get('send_to_hour')); }
+      payload.updated_at = new Date().toISOString();
+      const { error } = await sb.from('dr_settings').update(payload).eq('company_id', S.company.id);
+      if (error) return saveErr(error);
+      toast('Réglages enregistrés.'); await loadContext(); pageSettings(tab);
+    });
+  }
+}
+
+async function billing(action) {
+  const t = (await sb.auth.getSession()).data.session;
+  const r = await fetch('api/billing', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (t ? t.access_token : '') }, body: JSON.stringify({ action }) });
+  const out = await r.json().catch(() => ({ error: 'Réponse invalide' }));
+  if (out.url) { location.href = out.url; return; }
+  toast(out.message || out.error || 'Action impossible', true);
+}
+function billingCheckout() { billing('checkout'); }
+function billingPortal() { billing('portal'); }
+
+/* ---------- Boot ---------- */
+async function boot() {
+  const sess = await sb.auth.getSession();
+  S.session = sess.data.session;
+  if (!S.session) { route(); return; }
+  await loadContext();
+  route();
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { location.hash = '#/login'; location.reload(); } });
+}
+window.addEventListener('hashchange', () => {
+  if (S.session && S.page === 'settings') S.settingsTab = 'profil';
+  route();
+});
+window.quoteModal = quoteModal; window.clientModal = clientModal; window.clientDetail = clientDetail;
+window.openQuote = openQuote; window.stepModal = stepModal; window.closeModal = closeModal;
+window.markSigned = markSigned; window.stopQuote = stopQuote; window.sendNow = sendNow;
+window.deleteQuote = deleteQuote; window.deleteClient = deleteClient; window.toggleBlock = toggleBlock;
+window.toggleStep = toggleStep; window.removeStep = removeStep; window.billingCheckout = billingCheckout;
+window.billingPortal = billingPortal;
+boot();

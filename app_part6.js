@@ -213,3 +213,124 @@ window.drAdminRefresh = drAdminRefresh;
 window.drAdminLogout = drAdminLogout;
 window.drPrintQuote = drPrintQuote;
 window.drLogoRemove = drLogoRemove;
+
+/* ---------- Devis en image (vrai document PNG) ---------- */
+function drQuoteImage(id) {
+  var q = S.quotes.filter(function (x) { return x.id === id; })[0];
+  if (!q) return;
+  var c = S.clients.filter(function (x) { return x.id === q.client_id; })[0] || {};
+  var co = S.company || {};
+  var W = 1240, H = 1754, PAD = 88;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#F0473A'; g.fillRect(0, 0, W, 12);
+
+  function font(sz, w) { g.font = (w || 500) + ' ' + sz + 'px Inter, Helvetica, Arial, sans-serif'; }
+  function text(s, x, y, sz, w, col, align) {
+    font(sz, w); g.fillStyle = col || '#12100E'; g.textAlign = align || 'left';
+    g.fillText(String(s == null ? '' : s), x, y); g.textAlign = 'left';
+  }
+  function wrapT(s, x, y, maxW, sz, lh, w, col) {
+    font(sz, w); g.fillStyle = col || '#5C534C';
+    var words = String(s || '').split(/\s+/), line = '', yy = y;
+    for (var i = 0; i < words.length; i++) {
+      var t = line ? line + ' ' + words[i] : words[i];
+      if (g.measureText(t).width > maxW && line) { g.fillText(line, x, yy); yy += lh; line = words[i]; }
+      else line = t;
+    }
+    if (line) g.fillText(line, x, yy);
+    return yy;
+  }
+  function rrect(x, y, w, h, r, fill, stroke) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); }
+  }
+  function money(cents) { return ((Number(cents) || 0) / 100).toFixed(2).replace('.', ',') + ' \u20AC'; }
+
+  var y = PAD + 24;
+
+  function body(off) {
+    var cx = PAD + off;
+    var yy = y + 34;
+    if (co.name) { text(co.name, cx, yy, 34, 800, '#12100E'); yy += 34; }
+    var lines = [];
+    if (co.address) lines.push(co.address);
+    if (co.phone) lines.push('Tél. ' + co.phone);
+    if (co.email) lines.push(co.email);
+    if (co.website) lines.push(co.website.replace(/^https?:\/\//, ''));
+    if (co.siret) lines.push('SIRET ' + co.siret);
+    for (var i = 0; i < lines.length && i < 6; i++) { text(lines[i], cx, yy, 20, 400, '#6B6259'); yy += 27; }
+
+    // bloc droit
+    text('DEVIS', W - PAD, y + 56, 52, 800, '#F0473A', 'right');
+    text('N° ' + (q.number || ''), W - PAD, y + 96, 24, 700, '#12100E', 'right');
+    if (q.created_at) text('Date : ' + dt(q.created_at), W - PAD, y + 130, 20, 400, '#6B6259', 'right');
+    if (q.valid_until) text("Valable jusqu'au " + dt(q.valid_until), W - PAD, y + 160, 20, 400, '#6B6259', 'right');
+
+    var lineY = Math.max(yy, y + 190) + 18;
+    g.strokeStyle = '#EADFD6'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(PAD, lineY); g.lineTo(W - PAD, lineY); g.stroke();
+
+    // client
+    var by = lineY + 34;
+    rrect(PAD, by, W - PAD * 2, 150, 16, '#FBF7F4', '#EFE3D9');
+    text('CLIENT', PAD + 26, by + 40, 16, 700, '#A2897C');
+    var cl = ((c.first_name || '') + ' ' + (c.last_name || '')).trim();
+    text(cl || '—', PAD + 26, by + 78, 26, 700, '#12100E');
+    var sub = [c.company, c.address, c.phone, c.email].filter(Boolean).join(' · ');
+    wrapT(sub, PAD + 26, by + 112, W - PAD * 2 - 60, 19, 25, 400, '#6B6259');
+
+    // tableau
+    var ty = by + 200;
+    rrect(PAD, ty, W - PAD * 2, 54, 12, '#F0473A');
+    text('DÉSIGNATION', PAD + 24, ty + 35, 18, 700, '#FFFFFF');
+    text('QTÉ', W - PAD - 300, ty + 35, 18, 700, '#FFFFFF', 'right');
+    text('MONTANT', W - PAD - 24, ty + 35, 18, 700, '#FFFFFF', 'right');
+
+    var ry = ty + 54;
+    text(q.title || 'Prestation', PAD + 24, ry + 46, 22, 600, '#12100E');
+    text('1', W - PAD - 300, ry + 46, 22, 500, '#12100E', 'right');
+    text(money(q.amount_cents), W - PAD - 24, ry + 46, 22, 700, '#12100E', 'right');
+    g.strokeStyle = '#F0E7DF'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(PAD, ry + 72); g.lineTo(W - PAD, ry + 72); g.stroke();
+
+    // total
+    var tt = ry + 118;
+    rrect(W - PAD - 400, tt, 400, 100, 16, '#141110');
+    text('TOTAL DU DEVIS', W - PAD - 376, tt + 40, 16, 700, '#B9A79B');
+    text(money(q.amount_cents), W - PAD - 24, tt + 82, 34, 800, '#FFF7F3', 'right');
+
+    // validité + signature
+    var sy = tt + 170;
+    text('Bon pour accord', PAD, sy, 20, 700, '#12100E');
+    text('Date et signature du client', PAD, sy + 30, 18, 400, '#8A8078');
+    g.strokeStyle = '#D8CCC3'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(PAD, sy + 130); g.lineTo(PAD + 380, sy + 130); g.stroke();
+    if (co.signature) { wrapT(co.signature, W - PAD - 380, sy, 380, 18, 24, 400, '#6B6259'); }
+
+    text('Devis généré avec DevisRelance', W / 2, H - 70, 16, 500, '#B7A79C', 'center');
+  }
+
+  if (co.logo_url) {
+    var im = new Image();
+    im.onload = function () { g.drawImage(im, PAD, y - 12, 118, 118); body(150); finish(); };
+    im.onerror = function () { body(0); finish(); };
+    im.src = co.logo_url;
+  } else { body(0); finish(); }
+
+  function finish() {
+    var data = cv.toDataURL('image/png');
+    var name = 'Devis-' + String(q.number || 'document').replace(/[^A-Za-z0-9_-]/g, '-') + '.png';
+    modal('Devis ' + esc(q.number || '') + ' — image', 
+      '<p class="small muted" style="margin:0 0 12px">Document prêt. Touchez « Enregistrer l\'image » ou appuyez longuement sur l\'aperçu.</p>' +
+      '<img src="' + data + '" alt="Devis" style="width:100%;display:block;border-radius:12px;border:1px solid rgba(0,0,0,.12)"/>',
+      '<button class="btn" onclick="closeModal()">Fermer</button><a class="btn primary" download="' + name + '" href="' + data + '">Enregistrer l\'image</a>');
+  }
+}
+
+window.drQuoteImage = drQuoteImage;

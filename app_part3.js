@@ -164,7 +164,13 @@ function pageSettings(tab) {
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Paramètres</h1><p>Compte, entreprise, automatisations et intégrations.</p></div></div>
   <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-  <div class="panel"><div style="padding:20px">${body}</div></div>`;
+  <div class="panel"><div style="padding:20px">${body}</div></div>
+  <div class="panel" style="margin-top:16px"><div class="panel-head"><h2>Compte</h2></div>
+    <div style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="small muted">Connecté en tant que ${esc(S.session.user.email || '')}</div>
+      <button class="btn danger" onclick="drLogoutNow()">Se déconnecter</button>
+    </div>
+  </div>`;
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => pageSettings(b.dataset.tab)));
   bindSettingsForms(tab);
 }
@@ -196,3 +202,13 @@ function pageBilling() {
     </div>
   </div>`;
 }
+
+
+/* Deconnexion depuis les Reglages */
+async function drLogoutNow() {
+  if (!confirm('Se déconnecter de DevisRelance ?')) return;
+  try { await sb.auth.signOut(); } catch (e) {}
+  location.hash = '#/login';
+  location.reload();
+}
+window.drLogoutNow = drLogoutNow;

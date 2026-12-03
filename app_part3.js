@@ -1,0 +1,163 @@
+
+/* ---------- Sequences ---------- */
+function pageSequences() {
+  const vars = ['[Prénom]', '[Nom]', '[Entreprise]', '[Numéro]', '[Montant]', '[Date du devis]', '[Chantier]', '[Signature entreprise]'];
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Relances automatiques</h1><p>Quatre messages, du J+2 au J+14. Modifiables à tout moment.</p></div>
+    <button class="btn primary" onclick="stepModal()">＋ Ajouter une étape</button></div>
+  <div class="kpi-note" style="margin-bottom:18px">Les relances s'arrêtent automatiquement dès qu'un devis est signé, refusé, expiré, ou dès que le client répond. Les envois respectent vos horaires (${S.settings?.send_from_hour ?? 9}h–${S.settings?.send_to_hour ?? 19}h${S.settings?.skip_weekend ? ', hors week-end' : ''}).</div>
+  <div class="panel">
+    <div class="panel-head"><h2>Séquence active</h2><span class="small muted">${S.steps.filter(s => s.active).length} étape(s) active(s)</span></div>
+    ${S.steps.length ? S.steps.map(st => `
+      <div class="seq-item">
+        <div class="seq-badge">${st.position}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px">
+            <span class="strong">J+${st.delay_days}</span>
+            <span class="tag ${st.channel === 'sms' ? 'attente' : 'interesse'}">${st.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span>
+            ${st.active ? '' : '<span class="tag brouillon">Désactivée</span>'}
+          </div>
+          <div class="small muted" style="line-height:1.5">${esc(st.template)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm" onclick="stepModal('${st.id}')">Modifier</button>
+          <button class="btn sm" onclick="toggleStep('${st.id}')">${st.active ? 'Désactiver' : 'Activer'}</button>
+          <button class="btn sm danger" onclick="removeStep('${st.id}')">Supprimer</button>
+        </div>
+      </div>`).join('') : `<div class="empty"><h3>Aucune étape</h3><p>Ajoutez votre première relance automatique.</p></div>`}
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Variables disponibles</h2></div>
+    <div style="padding:16px 18px;display:flex;gap:8px;flex-wrap:wrap">${vars.map(v => `<span class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('${v}')">${v}</span>`).join('')}</div>
+  </div>`;
+}
+
+/* ---------- Messages ---------- */
+function pageMessages() {
+  const q = S.q.toLowerCase();
+  let list = S.messages;
+  if (S.filter !== 'tous') list = list.filter(m => S.filter === 'sms' ? m.channel === 'sms' : S.filter === 'whatsapp' ? m.channel === 'whatsapp' : m.status === S.filter);
+  if (q) list = list.filter(m => ((m.body || '') + ' ' + (m.to_number || '')).toLowerCase().includes(q));
+  const stLabel = { programme: 'Programmé', envoye: 'Envoyé', livre: 'Livré', echec: 'Échec', reponse: 'Réponse reçue', non_configure: 'Prestataire non connecté' };
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)</p></div></div>
+  <div class="filters">${[['tous', 'Tous'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['echec', 'Échecs'], ['programme', 'Programmés']].map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  <div class="panel">
+    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>Numéro</th><th>Canal</th><th>Message</th><th>Date</th><th>Statut</th></tr></thead><tbody>
+      ${list.map(m => { const c = S.clients.find(x => x.id === m.client_id); return `<tr>
+        <td data-l="Client"><span class="strong">${esc(c ? ((c.first_name || '') + ' ' + (c.last_name || '')).trim() : '—')}</span></td>
+        <td data-l="Numéro">${esc(m.to_number || (c && c.phone) || '—')}</td>
+        <td data-l="Canal"><span class="tag ${m.channel === 'sms' ? 'attente' : 'interesse'}">${m.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span></td>
+        <td data-l="Message" style="max-width:420px">${esc((m.body || '').slice(0, 90))}${(m.body || '').length > 90 ? '…' : ''}</td>
+        <td data-l="Date">${dts(m.created_at)}</td>
+        <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td></tr>`; }).join('')}
+    </tbody></table>` : `<div class="empty"><h3>Aucun message</h3><p>Les SMS et WhatsApp envoyés apparaîtront ici, avec leur statut réel fourni par le prestataire.</p></div>`}
+  </div>`;
+  $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+}
+
+/* ---------- Stats ---------- */
+function pageStats() {
+  const s = stats();
+  const signedAmount = s.signed.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const followed = s.q.reduce((a, b) => a + Number(b.amount_cents || 0), 0);
+  const relances = S.messages.filter(m => m.direction === 'out').length;
+  const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
+  <div class="kpi-note" style="margin-bottom:18px">Votre abonnement DevisRelance vous a permis de suivre <strong>${eur(followed)}</strong> de devis et de récupérer <strong>${eur(s.recovered)}</strong> de chantiers signés après relance. L'attribution retenue est stricte : seuls les devis signés ayant reçu au moins une relance envoyée sont comptés comme récupérés.</div>
+  <div class="stats">
+    <div class="stat"><div class="lbl">${I.quote} Devis envoyés</div><div class="val">${s.sent.length}</div></div>
+    <div class="stat"><div class="lbl">${I.send} Relances effectuées</div><div class="val">${relances}</div></div>
+    <div class="stat"><div class="lbl">${I.check} Taux de transformation</div><div class="val">${s.conv} %</div></div>
+    <div class="stat"><div class="lbl">${I.chart} Montant signé</div><div class="val">${eur(signedAmount)}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Devis envoyés et signés</h2><span class="small muted">6 derniers mois</span></div>
+    <div class="bar-chart" style="height:220px">
+      ${monthSeries().map(m => `<div class="bar-wrap"><div style="display:flex;gap:4px;align-items:flex-end;height:100%;width:100%;justify-content:center">
+        <div class="bar" style="height:${Math.round(m.sent / max * 100)}%"></div>
+        <div class="bar alt" style="height:${Math.round(m.signed / max * 100)}%"></div></div>
+        <span class="bar-lab">${m.lab}</span></div>`).join('')}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Détail par statut</h2></div>
+    <table><tbody>
+      ${Object.keys(STATUS_LABEL).map(k => { const n = S.quotes.filter(q => q.status === k).length; return n ? `<tr><td>${STATUS_LABEL[k]}</td><td class="t-right strong">${n}</td></tr>` : ''; }).join('')}
+    </tbody></table>
+  </div>`;
+}
+
+/* ---------- Settings ---------- */
+function pageSettings(tab) {
+  tab = tab || 'profil';
+  const m = S.session.user.user_metadata || {};
+  const co = S.company || {};
+  const st = S.settings || {};
+  const tabs = [['profil', 'Profil'], ['entreprise', 'Entreprise'], ['auto', 'Automatisations'], ['notif', 'Notifications'], ['integr', 'Intégrations']];
+  const body = {
+    profil: `<form id="f-profil"><div class="row2"><div class="field"><label>Prénom</label><input name="first_name" value="${esc(m.first_name || '')}"/></div><div class="field"><label>Nom</label><input name="last_name" value="${esc(m.last_name || '')}"/></div></div>
+      <div class="field"><label>E-mail</label><input value="${esc(S.session.user.email)}" disabled/></div>
+      <div class="field"><label>Téléphone</label><input name="phone" value="${esc(m.phone || '')}"/></div>
+      <button class="btn primary">Enregistrer</button></form>`,
+    entreprise: `<form id="f-company"><div class="row2"><div class="field"><label>Nom de l'entreprise</label><input name="name" value="${esc(co.name || '')}" required/></div>
+      <div class="field"><label>SIRET</label><input name="siret" value="${esc(co.siret || '')}" placeholder="14 chiffres"/></div></div>
+      <div class="field"><label>Adresse</label><input name="address" value="${esc(co.address || '')}"/></div>
+      <div class="row2"><div class="field"><label>Téléphone</label><input name="phone" value="${esc(co.phone || '')}"/></div><div class="field"><label>E-mail</label><input name="email" value="${esc(co.email || '')}"/></div></div>
+      <div class="field"><label>Signature des messages</label><textarea name="signature" placeholder="Benali Rénovation — 06 12 34 56 78">${esc(co.signature || '')}</textarea></div>
+      <button class="btn primary">Enregistrer</button></form>`,
+    auto: `<form id="f-auto">
+      <div class="field"><label><input type="checkbox" name="autopilot" ${st.autopilot !== false ? 'checked' : ''}/> Activer les relances automatiques</label></div>
+      <div class="field"><label><input type="checkbox" name="sms_enabled" ${st.sms_enabled !== false ? 'checked' : ''}/> Canal SMS</label></div>
+      <div class="field"><label><input type="checkbox" name="whatsapp_enabled" ${st.whatsapp_enabled !== false ? 'checked' : ''}/> Canal WhatsApp</label></div>
+      <div class="row2"><div class="field"><label>Heure d'envoi — début</label><input type="number" min="0" max="23" name="send_from_hour" value="${st.send_from_hour ?? 9}"/></div>
+      <div class="field"><label>Heure d'envoi — fin</label><input type="number" min="0" max="23" name="send_to_hour" value="${st.send_to_hour ?? 19}"/></div></div>
+      <div class="field"><label><input type="checkbox" name="skip_weekend" ${st.skip_weekend !== false ? 'checked' : ''}/> Ne pas envoyer le samedi et le dimanche</label></div>
+      <button class="btn primary">Enregistrer</button></form>`,
+    notif: `<form id="f-notif">
+      ${[['notify_email', 'Notifications par e-mail'], ['notify_reply', 'Réponses des clients'], ['notify_signed', 'Alertes de signature'], ['notify_failure', "Échecs d'envoi"]].map(([k, l]) => `<div class="field"><label><input type="checkbox" name="${k}" ${st[k] !== false ? 'checked' : ''}/> ${l}</label></div>`).join('')}
+      <button class="btn primary">Enregistrer</button></form>`,
+    integr: `<div class="panel" style="box-shadow:none;margin:0"><div class="panel-head"><h2>Fournisseur SMS — Twilio</h2><span class="tag ${'brouillon'}">À connecter</span></div>
+      <div style="padding:16px 18px" class="small muted">Renseignez les variables d'environnement TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN et TWILIO_FROM_NUMBER sur le serveur. Aucun message n'est envoyé tant que ces clés ne sont pas en place.</div></div>
+      <div class="panel" style="box-shadow:none;margin:16px 0"><div class="panel-head"><h2>WhatsApp Business Cloud API</h2><span class="tag brouillon">À connecter</span></div>
+      <div style="padding:16px 18px" class="small muted">Variables WHATSAPP_TOKEN et WHATSAPP_PHONE_ID. Les modèles de messages doivent être validés par Meta avant tout envoi hors fenêtre de 24 h.</div></div>
+      <div class="panel" style="box-shadow:none;margin:0"><div class="panel-head"><h2>Stripe Billing</h2><span class="tag ${S.sub && S.sub.status === 'active' ? 'signe' : 'brouillon'}">${S.sub && S.sub.status === 'active' ? 'Actif' : 'À connecter'}</span></div>
+      <div style="padding:16px 18px" class="small muted">Clés STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET côté serveur, offre unique à 39 €/mois.</div></div>`
+  }[tab];
+
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Paramètres</h1><p>Compte, entreprise, automatisations et intégrations.</p></div></div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+  <div class="panel"><div style="padding:20px">${body}</div></div>`;
+  $$('[data-tab]').forEach(b => b.addEventListener('click', () => pageSettings(b.dataset.tab)));
+  bindSettingsForms(tab);
+}
+
+/* ---------- Billing ---------- */
+function pageBilling() {
+  const sub = S.sub || { status: 'trialing' };
+  const active = sub.status === 'active';
+  const trialLeft = sub.trial_end ? Math.max(0, Math.ceil((new Date(sub.trial_end) - new Date()) / 86400000)) : 0;
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Mon abonnement</h1><p>Offre unique, sans engagement.</p></div></div>
+  <div class="split">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div><span class="pill">DevisRelance Pro</span><div class="price" style="margin:12px 0 2px">39 € <span style="font-size:15px;color:#64748B;font-weight:500">/ mois</span></div></div>
+        <span class="tag ${active ? 'signe' : sub.status === 'past_due' ? 'refuse' : 'attente'}">${active ? 'Actif' : sub.status === 'past_due' ? 'Paiement en échec' : sub.status === 'canceled' ? 'Résilié' : 'Essai gratuit'}</span>
+      </div>
+      <p class="small muted" style="margin:14px 0">${active ? `Prochaine échéance le ${dt(sub.current_period_end)}.` : trialLeft ? `Il vous reste ${trialLeft} jour(s) d'essai.` : 'Votre essai est terminé.'}</p>
+      <ul style="list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;font-size:13.5px">
+        <li>✓ Devis et clients illimités</li><li>✓ Relances SMS et WhatsApp</li><li>✓ Messages personnalisables</li><li>✓ Statistiques et historique</li>
+      </ul>
+      ${active
+        ? `<button class="btn" onclick="billingPortal()">Gérer mon abonnement</button>`
+        : `<button class="btn primary" onclick="billingCheckout()">Activer mon abonnement — 39 €/mois</button>`}
+      <p class="small muted" style="margin-top:12px">Paiement sécurisé par Stripe. Factures téléchargeables depuis le portail client.</p>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>Factures</h2></div>
+      <div class="empty"><p>${active ? 'Vos factures apparaîtront ici dès le premier paiement.' : "Aucune facture pour l'instant."}</p></div>
+    </div>
+  </div>`;
+}

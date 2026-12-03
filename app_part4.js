@@ -1,7 +1,7 @@
 
 /* ---------- Router ---------- */
 function renderPage() {
-  const map = { dashboard: pageDashboard, quotes: pageQuotes, clients: pageClients, sequences: pageSequences, messages: pageMessages, stats: pageStats, billing: pageBilling };
+  const map = { dashboard: pageDashboard, quotes: pageQuotes, clients: pageClients, sequences: pageSequences, messages: pageMessages, stats: pageStats, billing: pageBilling, admin: pageAdmin };
   if (S.page === 'settings') return pageSettings(S.settingsTab);
   (map[S.page] || pageDashboard)();
 }
@@ -9,7 +9,7 @@ function route() {
   const h = (location.hash || '#/dashboard').replace('#/', '');
   if (['login', 'signup', 'reset'].includes(h)) { authScreen(h === 'reset' ? 'login' : h); if (h === 'reset') resetScreen(); return; }
   if (!S.session) { authScreen('login'); return; }
-  S.page = ['dashboard', 'quotes', 'clients', 'sequences', 'messages', 'stats', 'settings', 'billing'].includes(h) ? h : 'dashboard';
+  S.page = ['dashboard', 'quotes', 'clients', 'sequences', 'messages', 'stats', 'settings', 'billing', 'admin'].includes(h) ? h : 'dashboard';
   if (S.page === 'settings') S.settingsTab = S.settingsTab || 'profil';
   shell();
 }

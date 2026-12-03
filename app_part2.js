@@ -108,6 +108,7 @@ function pageDashboard() {
   $('#view').innerHTML = `
   <section class="dash-hero">
     <div class="dh-main">
+      <div class="dh-co">${S.company && S.company.logo_url ? `<img src="${esc(S.company.logo_url)}" alt="logo"/>` : '<span class="dh-co-fallback">' + esc((S.company && S.company.name || 'DR').slice(0,2).toUpperCase()) + '</span>'}<div class="dh-co-txt"><strong>${esc((S.company && S.company.name) || 'Mon entreprise')}</strong>${S.company && S.company.website ? `<a href="${esc(S.company.website)}" target="_blank" rel="noopener">${esc(S.company.website)}</a>` : `<span>${esc((S.company && S.company.description) || '')}</span>`}</div></div>
       <span class="dh-eyebrow">${esc(dateLong)}</span>
       <h1>Bonjour ${esc(firstName || 'à vous')}, on relance aujourd'hui ?</h1>
       <p>${s.pending.length} devis sans réponse · ${eur(s.sentAmount)} en jeu · ${s.signed.length} signés</p>

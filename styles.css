@@ -550,3 +550,21 @@ tbody tr:hover{background:rgba(255,91,74,.07)}
 .nav-links a:hover{color:#fff}
 .shot{background:#171210;border-color:rgba(255,255,255,.09)}
 .pill,.kpi-note{border:1px solid rgba(255,91,74,.3)}
+
+/* ---------- ordinateur : mise en page large ---------- */
+@media (min-width:1200px){
+  :root{--sidebar:280px}
+  .content{max-width:1440px;padding:30px 36px 40px}
+  .stats{grid-template-columns:repeat(4,1fr);gap:18px}
+  .split{grid-template-columns:1.7fr 1fr;gap:24px}
+  .topbar{padding:0 36px}
+  .search{max-width:520px}
+  table{font-size:13.5px}
+}
+@media (min-width:1560px){
+  .content{max-width:1640px;padding:36px 48px 48px}
+  .topbar{padding:0 48px}
+}
+@media (min-width:900px){
+  .auth-wrap{max-width:440px}
+}

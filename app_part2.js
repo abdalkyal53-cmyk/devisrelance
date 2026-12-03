@@ -17,6 +17,12 @@ function shell() {
   const meta = u.user_metadata || {};
   const full = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim() || u.email;
   $('#root').innerHTML = `
+  <div class="scene3d" aria-hidden="true">
+    <span class="obj obj-sphere"></span>
+    <span class="obj obj-cube"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="obj obj-ring"></span>
+    <span class="obj obj-pearl"></span>
+  </div>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand" style="padding:4px 6px"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(30,58,138,.35)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</div>

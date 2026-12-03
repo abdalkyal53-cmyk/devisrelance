@@ -159,7 +159,8 @@ function openQuote(id) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px">
       <div><span class="muted">Envoyé le</span><br/>${q.sent_on ? dt(q.sent_on) : '—'}</div>
       <div><span class="muted">Valable jusqu'au</span><br/>${q.valid_until ? dt(q.valid_until) : '—'}</div>
-      <div><span class="muted">Téléphone</span><br/>${esc(c.phone || '—')}</div>
+      <div><span class="muted">Téléphone</span><br/>${c.phone ? `<a href="tel:${String(c.phone).replace(/\s+/g, '')}">${esc(c.phone)}</a>` : '—'}</div>
+      <div><span class="muted">E-mail</span><br/>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="muted">—</span>'}</div>
       <div><span class="muted">Prochaine relance</span><br/>${next ? dts(next.send_at) + ' · ' + next.channel.toUpperCase() : '—'}</div>
     </div>
     ${q.pdf_url ? `<a class="btn" href="${esc(q.pdf_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:14px">Ouvrir le devis PDF</a>` : ''}

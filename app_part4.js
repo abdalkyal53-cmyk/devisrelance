@@ -1,0 +1,221 @@
+
+/* ---------- Router ---------- */
+function renderPage() {
+  const map = { dashboard: pageDashboard, quotes: pageQuotes, clients: pageClients, sequences: pageSequences, messages: pageMessages, stats: pageStats, billing: pageBilling };
+  if (S.page === 'settings') return pageSettings(S.settingsTab);
+  (map[S.page] || pageDashboard)();
+}
+function route() {
+  const h = (location.hash || '#/dashboard').replace('#/', '');
+  if (['login', 'signup', 'reset'].includes(h)) { authScreen(h === 'reset' ? 'login' : h); if (h === 'reset') resetScreen(); return; }
+  if (!S.session) { authScreen('login'); return; }
+  S.page = ['dashboard', 'quotes', 'clients', 'sequences', 'messages', 'stats', 'settings', 'billing'].includes(h) ? h : 'dashboard';
+  if (S.page === 'settings') S.settingsTab = S.settingsTab || 'profil';
+  shell();
+}
+
+/* ---------- Templates ---------- */
+function fillTemplate(tpl, quote, client, company) {
+  if (!quote) return tpl;
+  const c = client || S.clients.find(x => x.id === quote.client_id) || {};
+  const co = company || S.company || {};
+  return String(tpl)
+    .replace(/\[Prénom\]/g, c.first_name || '')
+    .replace(/\[Nom\]/g, c.last_name || '')
+    .replace(/\[Entreprise\]/g, c.company || c.first_name || '')
+    .replace(/\[Numéro\]/g, quote.number || '')
+    .replace(/\[Montant\]/g, eur2(quote.amount_cents))
+    .replace(/\[Date du devis\]/g, quote.sent_on ? dt(quote.sent_on) : '')
+    .replace(/\[Chantier\]/g, quote.title || '')
+    .replace(/\[Signature entreprise\]/g, (S.settings && S.settings.signature) || co.signature || co.name || '');
+}
+
+/* ---------- Modals ---------- */
+function modal(title, body, foot) {
+  $('#modal-root').innerHTML = `<div class="overlay" id="ov"><div class="modal">
+    <div class="modal-head"><h2>${title}</h2><button class="icon-btn" onclick="closeModal()">${I.x}</button></div>
+    <div class="modal-body">${body}</div>${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div></div>`;
+  $('#ov').addEventListener('click', (e) => { if (e.target.id === 'ov') closeModal(); });
+  return $('#modal-root');
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+
+function quoteModal(id) {
+  const q = id ? S.quotes.find(x => x.id === id) : null;
+  const num = q ? q.number : 'D-' + String(1000 + S.quotes.length + 1);
+  modal(q ? 'Modifier le devis' : 'Nouveau devis', `
+    <form id="f-quote">
+      <div class="row2">
+        <div class="field"><label>Client</label><select name="client_id" required>${S.clients.map(c => `<option value="${c.id}" ${q && q.client_id === c.id ? 'selected' : ''}>${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}${c.company ? ' — ' + esc(c.company) : ''}</option>`).join('')}</select>
+          ${S.clients.length ? '' : '<div class="small" style="color:#B45309;margin-top:4px">Aucun client : créez-en un d\'abord.</div>'}</div>
+        <div class="field"><label>Numéro du devis</label><input name="number" value="${esc(num)}" required/></div>
+      </div>
+      <div class="field"><label>Chantier / objet</label><input name="title" value="${esc(q ? q.title || '' : '')}" placeholder="Rénovation salle de bain"/></div>
+      <div class="row2">
+        <div class="field"><label>Montant (€)</label><input type="number" step="0.01" min="0" name="amount" value="${q ? (q.amount_cents / 100) : ''}" required/></div>
+        <div class="field"><label>Date d'envoi</label><input type="date" name="sent_on" value="${q && q.sent_on ? q.sent_on : today()}"/></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Valable jusqu'au</label><input type="date" name="valid_until" value="${q && q.valid_until ? q.valid_until : addDays(30)}"/></div>
+        <div class="field"><label>Lien du PDF</label><input name="pdf_url" value="${esc(q ? q.pdf_url || '' : '')}" placeholder="https://…"/></div>
+      </div>
+      <div class="field"><label>Description</label><textarea name="description" placeholder="Travaux prévus, détails utiles…">${esc(q ? q.description || '' : '')}</textarea></div>
+      ${q ? '' : `<div class="field"><label><input type="checkbox" name="autopilot" checked/> Programmer automatiquement les relances</label></div>`}
+    </form>`,
+    `<button class="btn" onclick="closeModal()">Annuler</button>
+     <button class="btn primary" id="save-quote">${q ? 'Enregistrer' : 'Créer le devis'}</button>`);
+
+  $('#save-quote').addEventListener('click', async () => {
+    const f = new FormData($('#f-quote'));
+    if (!f.get('client_id')) return toast('Créez d\'abord un client.', true);
+    const payload = {
+      company_id: S.company.id,
+      client_id: f.get('client_id'),
+      number: f.get('number').trim(),
+      title: f.get('title') || null,
+      description: f.get('description') || null,
+      amount_cents: Math.round(Number(f.get('amount') || 0) * 100),
+      sent_on: f.get('sent_on') || null,
+      valid_until: f.get('valid_until') || null,
+      pdf_url: f.get('pdf_url') || null
+    };
+    let qid = id;
+    if (id) {
+      const { error } = await sb.from('dr_quotes').update(payload).eq('id', id);
+      if (error) return toast(error.message, true);
+    } else {
+      payload.status = f.get('autopilot') ? 'envoye' : 'brouillon';
+      const { data, error } = await sb.from('dr_quotes').insert(payload).select().single();
+      if (error) return toast(error.message, true);
+      qid = data.id;
+    }
+    if (!id && f.get('autopilot')) {
+      const { error } = await sb.rpc('dr_schedule_quote', { p_quote: qid });
+      if (error) toast('Devis créé, mais relances non programmées : ' + error.message, true);
+      else toast('Devis créé, 4 relances programmées.');
+    } else toast('Devis enregistré.');
+    closeModal(); await loadContext(); renderPage();
+  });
+}
+
+function clientModal(id) {
+  const c = id ? S.clients.find(x => x.id === id) : null;
+  modal(c ? 'Modifier le client' : 'Nouveau client', `
+    <form id="f-client">
+      <div class="row2"><div class="field"><label>Prénom</label><input name="first_name" value="${esc(c ? c.first_name || '' : '')}" required/></div>
+      <div class="field"><label>Nom</label><input name="last_name" value="${esc(c ? c.last_name || '' : '')}"/></div></div>
+      <div class="field"><label>Entreprise</label><input name="company" value="${esc(c ? c.company || '' : '')}"/></div>
+      <div class="row2"><div class="field"><label>Téléphone</label><input name="phone" value="${esc(c ? c.phone || '' : '')}" placeholder="06 12 34 56 78" required/></div>
+      <div class="field"><label>E-mail</label><input type="email" name="email" value="${esc(c ? c.email || '' : '')}"/></div></div>
+      <div class="field"><label>Adresse</label><input name="address" value="${esc(c ? c.address || '' : '')}"/></div>
+      <div class="field"><label>Préférence de communication</label><select name="channel">
+        <option value="sms" ${c && c.channel === 'sms' ? 'selected' : ''}>SMS</option>
+        <option value="whatsapp" ${c && c.channel === 'whatsapp' ? 'selected' : ''}>WhatsApp</option>
+        <option value="email" ${c && c.channel === 'email' ? 'selected' : ''}>E-mail</option></select></div>
+      <div class="field"><label>Notes internes</label><textarea name="notes">${esc(c ? c.notes || '' : '')}</textarea></div>
+    </form>`,
+    `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" id="save-client">${c ? 'Enregistrer' : 'Créer le client'}</button>`);
+  $('#save-client').addEventListener('click', async () => {
+    const f = new FormData($('#f-client'));
+    const payload = { company_id: S.company.id, first_name: f.get('first_name').trim(), last_name: f.get('last_name') || null, company: f.get('company') || null, phone: f.get('phone').trim(), email: f.get('email') || null, address: f.get('address') || null, channel: f.get('channel'), notes: f.get('notes') || null };
+    const res = id ? await sb.from('dr_clients').update(payload).eq('id', id) : await sb.from('dr_clients').insert(payload);
+    if (res.error) return toast(res.error.message, true);
+    toast(id ? 'Client mis à jour.' : 'Client créé.'); closeModal(); await loadContext(); renderPage();
+  });
+}
+
+function clientDetail(id) {
+  const c = S.clients.find(x => x.id === id); if (!c) return;
+  const qs = S.quotes.filter(q => q.client_id === id);
+  const msgs = S.messages.filter(m => m.client_id === id);
+  modal(esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim()), `
+    <div style="display:grid;gap:8px;font-size:13.5px;margin-bottom:16px">
+      <div><span class="muted">Entreprise :</span> ${esc(c.company || '—')}</div>
+      <div><span class="muted">Téléphone :</span> ${esc(c.phone || '—')}</div>
+      <div><span class="muted">E-mail :</span> ${esc(c.email || '—')}</div>
+      <div><span class="muted">Adresse :</span> ${esc(c.address || '—')}</div>
+      <div><span class="muted">Canal préféré :</span> ${c.channel.toUpperCase()}</div>
+      ${c.notes ? `<div><span class="muted">Notes :</span> ${esc(c.notes)}</div>` : ''}
+    </div>
+    <h3 style="margin-bottom:8px">Devis (${qs.length})</h3>
+    ${qs.length ? `<table><tbody>${qs.map(q => `<tr onclick="openQuote('${q.id}')"><td>${esc(q.number)}</td><td>${eur2(q.amount_cents)}</td><td class="t-right">${tag(q.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted">Aucun devis.</p>'}
+    <h3 style="margin:18px 0 8px">Messages (${msgs.length})</h3>
+    ${msgs.length ? msgs.slice(0, 5).map(m => `<div class="small" style="padding:8px 0;border-bottom:1px solid #F1F5F9"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)}<br/><span class="muted">${esc((m.body || '').slice(0, 120))}</span></div>`).join('') : '<p class="small muted">Aucun message.</p>'}
+    `, `<button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
+        <button class="btn" onclick="toggleBlock('${id}')">${c.blocked ? 'Débloquer' : 'Ne plus contacter'}</button>
+        <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>`);
+}
+
+function openQuote(id) {
+  const q = S.quotes.find(x => x.id === id); if (!q) return;
+  const c = S.clients.find(x => x.id === q.client_id) || {};
+  const msgs = S.messages.filter(m => m.quote_id === id).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const next = nextScheduled(id);
+  modal(`Devis ${esc(q.number)}`, `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
+      <div><div class="strong" style="font-size:17px">${esc(quoteClient(q))}</div><div class="small muted">${esc(q.title || 'Sans objet')}</div></div>
+      <div style="text-align:right"><div class="strong" style="font-size:20px">${eur2(q.amount_cents)}</div>${tag(q.status)}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px">
+      <div><span class="muted">Envoyé le</span><br/>${q.sent_on ? dt(q.sent_on) : '—'}</div>
+      <div><span class="muted">Valable jusqu'au</span><br/>${q.valid_until ? dt(q.valid_until) : '—'}</div>
+      <div><span class="muted">Téléphone</span><br/>${esc(c.phone || '—')}</div>
+      <div><span class="muted">Prochaine relance</span><br/>${next ? dts(next.send_at) + ' · ' + next.channel.toUpperCase() : '—'}</div>
+    </div>
+    ${q.pdf_url ? `<a class="btn" href="${esc(q.pdf_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:14px">Ouvrir le devis PDF</a>` : ''}
+    <h3 style="margin:6px 0 8px">Historique des relances</h3>
+    ${msgs.length ? `<div style="max-height:220px;overflow:auto">${msgs.map(m => `<div style="padding:9px 0;border-bottom:1px solid #F1F5F9"><div class="small"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)} · <span class="muted">${m.status}</span></div><div class="small muted" style="margin-top:3px">${esc(m.body)}</div></div>`).join('')}</div>` : '<p class="small muted">Aucune relance envoyée pour l\'instant.</p>'}
+    `, `<button class="btn danger" onclick="deleteQuote('${id}')">Supprimer</button>
+        <button class="btn" onclick="stopQuote('${id}')">Arrêter les relances</button>
+        ${q.status !== 'signe' ? `<button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}
+        <button class="btn primary" onclick="sendNow('${id}')">Relancer maintenant</button>`);
+}
+
+function stepModal(id) {
+  const st = id ? S.steps.find(x => x.id === id) : null;
+  modal(st ? 'Modifier l\'étape' : 'Nouvelle étape', `
+    <form id="f-step">
+      <div class="row2"><div class="field"><label>Délai (jours après envoi)</label><input type="number" min="0" name="delay_days" value="${st ? st.delay_days : 2}" required/></div>
+      <div class="field"><label>Canal</label><select name="channel"><option value="sms" ${st && st.channel === 'sms' ? 'selected' : ''}>SMS</option><option value="whatsapp" ${st && st.channel === 'whatsapp' ? 'selected' : ''}>WhatsApp</option></select></div></div>
+      <div class="field"><label>Message</label><textarea name="template" style="min-height:130px" required>${esc(st ? st.template : 'Bonjour [Prénom], je reviens vers vous concernant le devis [Numéro]. Avez-vous pu l\'étudier ? [Signature entreprise]')}</textarea></div>
+      <div class="small muted">Variables : [Prénom] [Nom] [Entreprise] [Numéro] [Montant] [Date du devis] [Chantier] [Signature entreprise]</div>
+    </form>`, `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" id="save-step">Enregistrer</button>`);
+  $('#save-step').addEventListener('click', async () => {
+    const f = new FormData($('#f-step'));
+    const payload = { company_id: S.company.id, delay_days: Number(f.get('delay_days')), channel: f.get('channel'), template: f.get('template'), position: st ? st.position : (S.steps.length + 1) };
+    const res = id ? await sb.from('dr_steps').update(payload).eq('id', id) : await sb.from('dr_steps').insert(payload);
+    if (res.error) return toast(res.error.message, true);
+    toast('Séquence mise à jour.'); closeModal(); await loadContext(); pageSequences();
+  });
+}
+
+function relanceModal() {
+  const qs = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee', 'interesse'].includes(q.status));
+  modal('Relancer un client', qs.length ? `<div style="display:grid;gap:8px">${qs.map(q => `<button class="btn" style="justify-content:space-between;display:flex" onclick="closeModal();sendNow('${q.id}')">${esc(quoteClient(q))} · ${esc(q.number)}<span class="muted">${eur2(q.amount_cents)}</span></button>`).join('')}</div>`
+    : '<p class="muted">Aucun devis en cours à relancer.</p>', '<button class="btn" onclick="closeModal()">Fermer</button>');
+}
+
+function noteModal() {
+  modal('Ajouter une note', `<form id="f-note"><div class="field"><label>Client concerné (facultatif)</label>
+    <select name="client_id"><option value="">— Aucun —</option>${S.clients.map(c => `<option value="${c.id}">${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}</option>`).join('')}</select></div>
+    <div class="field"><label>Note</label><textarea name="note" required placeholder="Ex : le client rappelle lundi, prévoir un devis révisé."></textarea></div></form>`,
+    `<button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" id="save-note">Enregistrer</button>`);
+  $('#save-note').addEventListener('click', async () => {
+    const f = new FormData($('#f-note'));
+    if (!f.get('note').trim()) return;
+    const { error } = await sb.from('dr_activities').insert({ company_id: S.company.id, client_id: f.get('client_id') || null, type: 'note', label: f.get('note').trim() });
+    if (error) return toast(error.message, true);
+    toast('Note ajoutée.'); closeModal(); await loadContext(); renderPage();
+  });
+}
+
+function showActivity() {
+  modal('Notifications', S.activities.length ? `<div class="timeline" style="padding:0">${S.activities.map(a => `<li><span class="tl-dot"></span><div><div>${esc(a.label)}</div><div class="small muted">${dts(a.created_at)}</div></div></li>`).join('')}</div>` : '<p class="muted">Aucune notification pour l\'instant.</p>', '<button class="btn" onclick="closeModal()">Fermer</button>');
+}
+
+function fabAction(act) {
+  if (act === 'quote') quoteModal();
+  if (act === 'client') clientModal();
+  if (act === 'relance') relanceModal();
+  if (act === 'note') noteModal();
+}

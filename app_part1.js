@@ -59,10 +59,11 @@ function authScreen(mode) {
           <div class="field"><label>Entreprise</label><input name="company" required placeholder="Benali Rénovation"/></div>
           <div class="field"><label>Logo de l'entreprise — facultatif</label>
             <div class="logo-pick"><div class="logo-preview" id="su-logo-prev"><span>Logo</span></div>
-            <div><input type="file" name="logo" id="su-logo" accept="image/png,image/jpeg,image/webp"/>
+            <div><input type="file" name="logo" id="su-logo" accept="image/png,image/jpeg,image/webp" class="sr-only"/>
+            <label for="su-logo" class="btn file-btn">Choisir un fichier</label>
             <p class="small muted" style="margin:6px 0 0">PNG ou JPG, 2 Mo max. Il apparaîtra sur tous vos devis, sans le remettre à chaque fois.</p></div></div>
           </div>
-          <div class="row2"><div class="field"><label>Site ou lien de l'entreprise</label><input name="website" placeholder="www.mon-entreprise.fr"/></div>
+          <div class="row2"><div class="field"><label>Site ou lien de l'entreprise</label><input name="website" placeholder="mon-entreprise.fr"/></div>
           <div class="field"><label>WhatsApp</label><input name="whatsapp" placeholder="06 12 34 56 78"/></div></div>
           <div class="field"><label>Description — facultatif</label><textarea name="description" rows="2" placeholder="Rénovation intérieure, plomberie, électricité à Lyon."></textarea></div>
           <div class="field"><label>Téléphone</label><input name="phone" required placeholder="06 12 34 56 78"/></div>` : ''}

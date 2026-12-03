@@ -22,6 +22,8 @@ function shell() {
     <span class="obj obj-cube"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <span class="obj obj-ring"></span>
     <span class="obj obj-pearl"></span>
+    <span class="obj obj-sphere2"></span>
+    <span class="obj obj-ring2"></span>
   </div>
   <div class="shell">
     <aside class="sidebar" id="sidebar">

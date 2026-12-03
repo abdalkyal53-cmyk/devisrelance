@@ -48,9 +48,9 @@ const S = { session: null, company: null, settings: null, sub: null, plans: [], 
 function authScreen(mode) {
   const signup = mode === 'signup';
   $('#root').innerHTML = `
-  <div style="min-height:100vh;display:grid;place-items:center;padding:22px;background:linear-gradient(180deg,#F8FAFC,#EEF4FF)">
+  <div style="min-height:100vh;display:grid;place-items:center;padding:22px;background:transparent">
     <div style="width:100%;max-width:430px">
-      <a href="index.html" class="brand" style="justify-content:center;margin-bottom:22px;display:flex"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(30,58,138,.35)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</a>
+      <a href="index.html" class="brand" style="justify-content:center;margin-bottom:22px;display:flex"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(255,91,74,.55)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</a>
       <div class="card" style="padding:26px">
         <h2 style="margin-bottom:6px">${signup ? 'Créer votre compte' : 'Se connecter'}</h2>
         <p class="small muted" style="margin:0 0 20px">${signup ? '14 jours offerts, sans carte bancaire.' : 'Heureux de vous revoir.'}</p>
@@ -60,12 +60,12 @@ function authScreen(mode) {
           <div class="field"><label>Téléphone</label><input name="phone" required placeholder="06 12 34 56 78"/></div>` : ''}
           <div class="field"><label>E-mail ou code administrateur</label><input type="text" name="email" required placeholder="vous@entreprise.fr" autocomplete="username"/></div>
           <div class="field"><label>Mot de passe</label><input type="password" name="password" required ${signup ? 'minlength="8"' : ''} placeholder="${signup ? '8 caractères minimum' : 'Votre mot de passe'}" autocomplete="${signup ? 'new-password' : 'current-password'}"/></div>
-          ${signup ? `<label class="small muted" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" required style="margin-top:2px"/> J'accepte les <a href="/legal.html#cgu" style="color:#3B82F6">CGU</a> et la <a href="/legal.html#confidentialite" style="color:#3B82F6">politique de confidentialité</a>.</label>` : ''}
+          ${signup ? `<label class="small muted" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" required style="margin-top:2px"/> J'accepte les <a href="/legal.html#cgu" style="color:#FF8B7D">CGU</a> et la <a href="/legal.html#confidentialite" style="color:#FF8B7D">politique de confidentialité</a>.</label>` : ''}
           <button class="btn primary" style="width:100%;justify-content:center" type="submit">${signup ? 'Créer mon compte' : 'Se connecter'}</button>
         </form>
-        <div id="auth-err" class="small" style="color:#B91C1C;margin-top:12px"></div>
+        <div id="auth-err" class="small" style="color:#FF9A90;margin-top:12px"></div>
         <div style="display:flex;justify-content:space-between;margin-top:16px">
-          <a class="small" href="#/${signup ? 'login' : 'signup'}" style="color:#3B82F6;font-weight:600">${signup ? 'J\'ai déjà un compte' : 'Créer un compte'}</a>
+          <a class="small" href="#/${signup ? 'login' : 'signup'}" style="color:#FF8B7D;font-weight:600">${signup ? 'J\'ai déjà un compte' : 'Créer un compte'}</a>
           ${signup ? '' : '<a class="small muted" href="#/reset">Mot de passe oublié</a>'}
         </div>
       </div>
@@ -110,7 +110,7 @@ function resetScreen() {
       <p class="small muted">Indiquez votre e-mail, vous recevrez un lien de réinitialisation.</p>
       <form id="reset-form"><div class="field"><label>E-mail</label><input type="email" name="email" required/></div>
       <button class="btn primary" style="width:100%;justify-content:center">Envoyer le lien</button></form>
-      <p class="small" style="margin-top:12px"><a href="#/login" style="color:#3B82F6">← Retour</a></p>
+      <p class="small" style="margin-top:12px"><a href="#/login" style="color:#FF8B7D">← Retour</a></p>
     </div></div>`;
   $('#reset-form').addEventListener('submit', async (e) => {
     e.preventDefault();

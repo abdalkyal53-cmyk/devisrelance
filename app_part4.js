@@ -166,6 +166,7 @@ function openQuote(id) {
     <h3 style="margin:6px 0 8px">Historique des relances</h3>
     ${msgs.length ? `<div style="max-height:220px;overflow:auto">${msgs.map(m => `<div style="padding:9px 0;border-bottom:1px solid #F1F5F9"><div class="small"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)} · <span class="muted">${m.status}</span></div><div class="small muted" style="margin-top:3px">${esc(m.body)}</div></div>`).join('')}</div>` : '<p class="small muted">Aucune relance envoyée pour l\'instant.</p>'}
     `, `<button class="btn danger" onclick="deleteQuote('${id}')">Supprimer</button>
+        <button class="btn" onclick="drQuoteImage('${id}')">Devis en image</button>
         <button class="btn" onclick="drPrintQuote('${id}')">Aperçu du devis</button>
         <button class="btn" onclick="stopQuote('${id}')">Arrêter les relances</button>
         ${q.status !== 'signe' ? `<button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}

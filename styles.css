@@ -369,3 +369,21 @@ tbody tr:hover{background:#F5F9FF}
   .dh-side{width:100%}
   .dh-kpi{flex:1}
 }
+
+
+/* ================= Stabilité tactile ================= */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{overflow-x:hidden;overscroll-behavior-y:none}
+*{-webkit-tap-highlight-color:transparent}
+button,a,.side-link,.chip,.tab,.card,.stat,.fab,.row2,.tabs{touch-action:manipulation}
+input,select,textarea{font-size:16px!important}
+.field input,.field select{height:44px}
+@media (hover:none),(pointer:coarse){
+  .card:hover,.stat:hover,.cta:hover,.ghost:hover,.btn:hover,.btn.primary:hover,.fab:hover,.chip:hover{transform:none!important;box-shadow:var(--shadow)}
+  .stat{transition:none}
+  .card{transition:none}
+  .btn{transition:background .12s}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}

@@ -49,7 +49,6 @@ function shell() {
       <div class="content" id="view"></div>
     </div>
   </div>
-  <button class="fab" id="fab" aria-label="Actions rapides">${I.plus}</button>
   <div class="quick-menu hide" id="fab-menu">
     <button data-act="quote"><i>${I.quote}</i><span>Devis</span></button>
     <button data-act="client"><i>${I.users}</i><span>Client</span></button>

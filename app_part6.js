@@ -391,3 +391,11 @@ function drShareQuote(id, chan) {
   }
 }
 window.drShareQuote = drShareQuote;
+
+
+/* Fermer les fenetres avec la touche Echap */
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var root = document.getElementById('modal-root');
+  if (root && root.innerHTML.trim()) { closeModal(); }
+});

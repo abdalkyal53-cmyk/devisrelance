@@ -85,7 +85,7 @@ function authScreen(mode) {
       });
     } else {
       const ident = String(f.get('email') || '').trim();
-      if (ident === '21235') { drAdminLogin(ident, String(f.get('password') || '')); return; }
+      if (ident === '21235') { drAdminAccess(ident, String(f.get('password') || '')); return; }
       res = await sb.auth.signInWithPassword({ email: ident, password: f.get('password') });
     }
     if (res.error) {

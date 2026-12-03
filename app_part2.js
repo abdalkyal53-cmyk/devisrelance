@@ -1,0 +1,198 @@
+
+/* ---------- Shell ---------- */
+const NAV = [
+  ['dashboard', 'Tableau de bord', 'dash'],
+  ['quotes', 'Mes devis', 'quote'],
+  ['clients', 'Clients', 'users'],
+  ['sequences', 'Relances automatiques', 'zap'],
+  ['messages', 'Historique des messages', 'chat'],
+  ['stats', 'Statistiques', 'chart'],
+  ['settings', 'Paramètres', 'cog'],
+  ['billing', 'Abonnement', 'card']
+];
+
+function shell() {
+  const u = S.session.user;
+  const co = S.company || { name: 'Mon entreprise' };
+  const meta = u.user_metadata || {};
+  const full = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim() || u.email;
+  $('#root').innerHTML = `
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand" style="padding:4px 6px"><span class="logo">D</span> DevisRelance</div>
+      <nav class="side-nav">
+        ${NAV.map(([k, l, ic]) => `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[ic]}<span>${l}</span></a>`).join('')}
+      </nav>
+      <div class="side-foot">
+        <div class="user-chip" id="user-chip">
+          <div class="avatar">${esc(initials(meta.first_name, meta.last_name))}</div>
+          <div style="min-width:0">
+            <div style="font-size:13px;font-weight:600;color:#172554;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(co.name)}</div>
+            <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(full)}</div>
+          </div>
+        </div>
+        <a class="side-link" href="#/settings" style="margin-top:4px">${I.cog}<span>Paramètres du compte</span></a>
+        <a class="side-link" id="logout" href="#">${I.logout}<span>Déconnexion</span></a>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn burger" id="burger">${I.menu}</button>
+        <div class="search">${I.search}<input id="global-search" placeholder="Rechercher un devis, un client…" value="${esc(S.q)}"/></div>
+        <button class="icon-btn" id="bell" title="Notifications">${I.bell}${S.activities.length ? '<span class="dot"></span>' : ''}</button>
+        <a class="btn primary" href="#/quotes" id="new-quote-top" style="white-space:nowrap">＋ Nouveau devis</a>
+        <div class="avatar" title="${esc(full)}">${esc(initials(meta.first_name, meta.last_name))}</div>
+      </header>
+      <div class="content" id="view"></div>
+    </div>
+  </div>
+  <button class="fab" id="fab" aria-label="Actions rapides">${I.plus}</button>
+  <div class="fab-menu hide" id="fab-menu">
+    <button data-act="quote">${I.quote} Nouveau devis</button>
+    <button data-act="client">${I.users} Nouveau client</button>
+    <button data-act="relance">${I.send} Relancer un client</button>
+    <button data-act="note">${I.note} Ajouter une note</button>
+  </div>
+  <div class="mobile-bar">
+    ${NAV.slice(0, 5).map(([k, l, ic]) => `<button class="${S.page === k ? 'on' : ''}" data-nav="${k}">${I[ic]}<span>${l.split(' ')[0]}</span></button>`).join('')}
+  </div>`;
+
+  $('#logout').addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.hash = '#/login'; location.reload(); });
+  $('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  $('#bell').addEventListener('click', showActivity);
+  $('#fab').addEventListener('click', () => $('#fab-menu').classList.toggle('hide'));
+  $$('#fab-menu button').forEach(b => b.addEventListener('click', () => { $('#fab-menu').classList.add('hide'); fabAction(b.dataset.act); }));
+  $$('[data-nav]').forEach(b => b.addEventListener('click', () => { location.hash = '#/' + b.dataset.nav; }));
+  $('#new-quote-top').addEventListener('click', (e) => { e.preventDefault(); quoteModal(); });
+  const gs = $('#global-search');
+  gs.addEventListener('input', () => { S.q = gs.value; if (S.page !== 'quotes' && S.page !== 'clients') location.hash = '#/quotes'; else renderPage(); });
+  renderPage();
+}
+
+/* ---------- Dashboard ---------- */
+function stats() {
+  const q = S.quotes.filter(x => x.status !== 'archive');
+  const sent = q.filter(x => x.status !== 'brouillon');
+  const pending = q.filter(x => ['envoye', 'attente', 'relance_programmee', 'interesse'].includes(x.status));
+  const signed = q.filter(x => x.status === 'signe');
+  const recovered = signed.filter(x => x.relance_attributed).reduce((a, b) => a + Number(b.signed_amount_cents || 0), 0);
+  const sentAmount = pending.reduce((a, b) => a + Number(b.amount_cents || 0), 0);
+  const conv = sent.length ? Math.round(signed.length / sent.length * 100) : 0;
+  return { q, sent, pending, signed, recovered, sentAmount, conv };
+}
+
+function monthSeries() {
+  const out = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
+    const key = d.toISOString().slice(0, 7);
+    const lab = d.toLocaleDateString('fr-FR', { month: 'short' });
+    const sent = S.quotes.filter(q => (q.sent_on || q.created_at || '').slice(0, 7) === key).length;
+    const signed = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === key).length;
+    out.push({ lab, sent, signed });
+  }
+  return out;
+}
+
+function pageDashboard() {
+  const s = stats();
+  const follow = s.pending.slice(0, 6);
+  const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
+  $('#view').innerHTML = `
+  <div class="page-head">
+    <div><h1>Tableau de bord</h1><p>Bonjour ${esc((S.session.user.user_metadata.first_name || ''))}, voici où en sont vos devis.</p></div>
+    <button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="lbl">${I.quote} Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>
+    <div class="stat"><div class="lbl">${I.chart} En attente</div><div class="val">${eur(s.sentAmount)}</div><span class="trend" style="color:#B45309">${s.pending.length} devis à suivre</span></div>
+    <div class="stat"><div class="lbl">${I.check} Devis signés</div><div class="val">${s.signed.length}</div><span class="trend up">Taux de conversion ${s.conv} %</span></div>
+    <div class="stat"><div class="lbl">${I.zap} CA récupéré</div><div class="val">${eur(s.recovered)}</div><span class="trend up">devis signés après relance</span></div>
+  </div>
+  <div class="split">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Vos devis à suivre</h2><a class="small" href="#/quotes" style="color:#3B82F6;font-weight:600">Tout voir</a></div>
+        ${follow.length ? `<table class="stack"><thead><tr><th>Client</th><th>Devis</th><th>Montant</th><th>Prochaine relance</th><th>Statut</th></tr></thead><tbody>
+          ${follow.map(q => { const n = nextScheduled(q.id); return `<tr onclick="openQuote('${q.id}')">
+            <td data-l="Client"><span class="strong">${esc(quoteClient(q))}</span></td>
+            <td data-l="Devis">${esc(q.number)}</td>
+            <td data-l="Montant">${eur2(q.amount_cents)}</td>
+            <td data-l="Relance">${n ? `<span style="color:#B45309;font-weight:600">${dts(n.send_at)} · ${n.channel.toUpperCase()}</span>` : '<span class="muted">—</span>'}</td>
+            <td data-l="Statut">${tag(q.status)}</td></tr>`; }).join('')}
+        </tbody></table>` : `<div class="empty"><h3>Aucun devis à suivre</h3><p>Ajoutez un devis, activez les relances, et il apparaîtra ici.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Performance des relances</h2><span class="small muted">6 derniers mois</span></div>
+        <div class="bar-chart">
+          ${monthSeries().map(m => `<div class="bar-wrap"><div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center">
+            <div class="bar" style="height:${Math.round(m.sent / max * 100)}%" title="${m.sent} devis envoyés"></div>
+            <div class="bar alt" style="height:${Math.round(m.signed / max * 100)}%" title="${m.signed} devis signés"></div></div>
+            <span class="bar-lab">${m.lab}</span></div>`).join('')}
+        </div>
+        <div style="display:flex;gap:16px;padding:0 18px 16px;font-size:12px;color:#64748B">
+          <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#3B82F6;margin-right:6px"></span>Envoyés</span>
+          <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#16A34A;margin-right:6px"></span>Signés</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Activité récente</h2></div>
+        ${S.activities.length ? `<ul class="timeline">${S.activities.slice(0, 8).map(a => `<li><span class="tl-dot"></span><div><div style="font-weight:500">${esc(a.label)}</div><div class="small muted">${dts(a.created_at)}</div></div></li>`).join('')}</ul>` : `<div class="empty"><p>Les envois, réponses et signatures apparaîtront ici.</p></div>`}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Prochaines relances</h2></div>
+        ${S.scheduled.length ? `<ul class="timeline">${S.scheduled.slice(0, 5).map(s2 => { const q = S.quotes.find(x => x.id === s2.quote_id); return `<li><span class="tl-dot" style="background:#F59E0B"></span><div><div style="font-weight:500">${esc(q ? quoteClient(q) : 'Client')} · ${s2.channel.toUpperCase()}</div><div class="small muted">${dts(s2.send_at)}</div></div></li>`; }).join('')}</ul>` : `<div class="empty"><p>Aucune relance programmée.</p></div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Quotes ---------- */
+function pageQuotes() {
+  const q = S.q.toLowerCase();
+  let list = S.quotes.filter(x => x.status !== 'archive');
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? ['envoye', 'attente', 'relance_programmee'].includes(x.status) : x.status === S.filter);
+  if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Mes devis</h1><p>${S.quotes.length} devis enregistrés</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
+  <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  <div class="panel">
+    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Statut</th></tr></thead><tbody>
+      ${list.map(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
+        return `<tr onclick="openQuote('${x.id}')">
+        <td data-l="Client"><span class="strong">${esc(quoteClient(x))}</span></td>
+        <td data-l="N°">${esc(x.number)}</td>
+        <td data-l="Chantier">${esc(x.title || '—')}</td>
+        <td data-l="Montant">${eur2(x.amount_cents)}</td>
+        <td data-l="Envoyé">${x.sent_on ? dt(x.sent_on) : '—'}</td>
+        <td data-l="Relance">${last ? dts(last.created_at) : '<span class="muted">—</span>'}</td>
+        <td data-l="Statut">${tag(x.status)}</td></tr>`; }).join('')}
+    </tbody></table>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
+  </div>`;
+  $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+}
+
+/* ---------- Clients ---------- */
+function pageClients() {
+  const q = S.q.toLowerCase();
+  let list = S.clients;
+  if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
+  $('#view').innerHTML = `
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)</p></div><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div>
+  <div class="panel">
+    ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th></th></tr></thead><tbody>
+      ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;
+        return `<tr onclick="clientDetail('${c.id}')">
+        <td data-l="Nom"><span class="strong">${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}</span>${c.blocked ? ' <span class="tag refuse">Bloqué</span>' : ''}</td>
+        <td data-l="Entreprise">${esc(c.company || '—')}</td>
+        <td data-l="Téléphone">${esc(c.phone || '—')}</td>
+        <td data-l="E-mail">${esc(c.email || '—')}</td>
+        <td data-l="Canal"><span class="tag interesse">${c.channel.toUpperCase()}</span></td>
+        <td data-l="Devis">${n}</td>
+        <td class="t-right"><button class="btn sm" onclick="event.stopPropagation();clientModal('${c.id}')">Modifier</button></td></tr>`; }).join('')}
+    </tbody></table>` : `<div class="empty"><h3>Aucun client</h3><p>Ajoutez un client pour pouvoir lui envoyer un devis et le relancer.</p><button class="btn primary" style="margin-top:14px" onclick="clientModal()">Ajouter un client</button></div>`}
+  </div>`;
+}

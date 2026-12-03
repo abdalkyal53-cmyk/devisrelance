@@ -75,10 +75,22 @@ function bindSettingsForms(tab) {
   });
   if (tab === 'entreprise') $('#f-company').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
-    const { error } = await sb.from('dr_companies').update({ name: f.get('name'), siret: f.get('siret'), address: f.get('address'), phone: f.get('phone'), email: f.get('email'), signature: f.get('signature') }).eq('id', S.company.id);
+    const { error } = await sb.from('dr_companies').update({ name: f.get('name'), siret: f.get('siret'), address: f.get('address'), phone: f.get('phone'), email: f.get('email'), signature: f.get('signature'), website: f.get('website'), whatsapp: f.get('whatsapp'), description: f.get('description') }).eq('id', S.company.id);
     if (error) return saveErr(error);
     toast('Entreprise enregistrée.'); await loadContext(); shell();
   });
+  if (tab === 'connex') {
+    const form = $('#f-connex');
+    if (form) form.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = new FormData(e.target);
+      const coPayload = { whatsapp: f.get('whatsapp'), phone: f.get('phone'), email: f.get('email') };
+      const stPayload = { whatsapp_enabled: f.get('whatsapp_enabled') === 'on', sms_enabled: f.get('sms_enabled') === 'on', notify_email: f.get('notify_email') === 'on', updated_at: new Date().toISOString() };
+      const a = await sb.from('dr_companies').update(coPayload).eq('id', S.company.id);
+      const b = await sb.from('dr_settings').update(stPayload).eq('company_id', S.company.id);
+      if (a.error || b.error) return toast((a.error || b.error).message, true);
+      toast('Connexions enregistrées.'); await loadContext(); pageSettings('connex');
+    });
+  }
   if (tab === 'auto' || tab === 'notif') {
     const id = tab === 'auto' ? '#f-auto' : '#f-notif';
     $(id).addEventListener('submit', async (e) => {

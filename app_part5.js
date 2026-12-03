@@ -107,6 +107,7 @@ function billingPortal() { billing('portal'); }
 /* ---------- Boot ---------- */
 async function boot() {
   if (typeof drAdminBoot === 'function' && drAdminBoot()) return;
+  if (typeof drAdminBootClean === 'function') drAdminBootClean();
   const sess = await sb.auth.getSession();
   S.session = sess.data.session;
   if (!S.session) { route(); return; }

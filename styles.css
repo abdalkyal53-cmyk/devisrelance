@@ -670,3 +670,40 @@ tbody tr{transition:background .16s}
 .switch{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#B5A9A1;line-height:1.45}
 .switch input{margin-top:2px;accent-color:#FF5B4A}
 @media (max-width:1000px){.connex-grid{grid-template-columns:1fr}}
+
+/* ---------- V5 : actions compactes et barre flottante ---------- */
+.quick{position:relative}
+.quick svg{width:17px;height:17px}
+.quick-menu{position:fixed;top:66px;right:20px;z-index:96;width:196px;padding:8px;border-radius:16px;
+  background:linear-gradient(160deg,#1B1512,#120F0D);border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.95);display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.quick-menu.hide{display:none}
+.quick-menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:11px 6px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.045);
+  border-radius:12px;color:#E9E1DA;font-size:11px;font-weight:600;cursor:pointer}
+.quick-menu button:hover{background:rgba(255,91,74,.16);border-color:rgba(255,91,74,.3);color:#FFD9D3}
+.quick-menu button i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:rgba(255,91,74,.14);color:#FF9A8C}
+.quick-menu button i svg{width:15px;height:15px}
+
+.mobile-bar{display:none}
+@media (max-width:980px){
+  .mobile-bar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:70;gap:6px;
+    padding:7px;border-radius:20px;background:rgba(16,12,10,.86);border:1px solid rgba(255,255,255,.09);
+    backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 24px 44px -26px rgba(0,0,0,.95)}
+  .mobile-bar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:7px 2px;border:0;border-radius:14px;background:transparent;color:#9C9089;
+    font-size:9.5px;font-weight:600;letter-spacing:.01em;cursor:pointer}
+  .mobile-bar button i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;transition:background .16s,color .16s}
+  .mobile-bar button svg{width:16px;height:16px}
+  .mobile-bar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .mobile-bar button.on{color:#FFD9D3;background:rgba(255,91,74,.14)}
+  .mobile-bar button.on i{background:rgba(255,91,74,.22);color:#FF9A8C}
+  .content{padding-bottom:96px}
+}
+
+/* correctifs formulaire */
+.row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field input,.field select,.field textarea{width:100%;min-width:0}
+.field input[type=file]{padding:8px;border-style:dashed}
+.field input[type=file]::-webkit-file-upload-button{-webkit-appearance:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#F4EDE7;border-radius:8px;padding:6px 10px;margin-right:10px;font-weight:600;cursor:pointer}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}

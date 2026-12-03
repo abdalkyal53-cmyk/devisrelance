@@ -767,3 +767,21 @@ tbody tr{transition:background .16s}
 @media (prefers-reduced-motion:reduce){
   .obj-sphere,.obj-ring,.obj-cube,.obj-pearl{animation:none}
 }
+
+/* ================= V7 — zéro zoom, zéro gigote ================= */
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none}
+*{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body:has(.overlay){overflow:hidden}
+
+/* champs à 16px : iOS ne zoome plus au focus */
+@media (max-width:900px){
+  input,select,textarea{font-size:16px !important;line-height:1.3}
+  .overlay{align-items:flex-start;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;overflow:auto;overscroll-behavior:contain}
+  .modal{max-height:calc(100dvh - 24px);margin:0 auto}
+}
+
+/* plus aucune transition ni animation sur l'interface */
+.panel,.card,.stat,.btn,.chip,.tab,.modal,.overlay,.quick-menu,.mobile-bar,.mobile-bar button,.quick-menu button,.row,.field input,.field select,.field textarea,.file-btn,.logo-pick{transition:none !important}
+.panel,.card,.stat,.btn,.chip,.tab,.quick-menu,.mobile-bar button{animation:none !important}
+.btn:hover,.btn:active,.card:hover,.stat:hover,.panel:hover,.chip:hover,.tab:hover,.mobile-bar button:hover,.mobile-bar button:active,.quick-menu button:hover,.row:hover,tr:hover,.dh-co:hover{transform:none !important;filter:none !important}
+.btn:active,.mobile-bar button:active{transform:none !important;scale:1 !important}

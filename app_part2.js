@@ -41,6 +41,7 @@ function shell() {
         <button class="icon-btn burger" id="burger">${I.menu}</button>
         <div class="top-title"><span class="tt-name">${S.page === 'admin' ? 'Administrateur' : (NAV.find(n => n[0] === S.page) || ['', 'Tableau de bord'])[1]}</span><span class="tt-date">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
         <div class="search">${I.search}<input id="global-search" placeholder="Rechercher un devis, un client…" value="${esc(S.q)}"/></div>
+        <button class="icon-btn quick" id="fab" title="Actions rapides" aria-label="Actions rapides">${I.plus}</button>
         <button class="icon-btn" id="bell" title="Notifications">${I.bell}${S.activities.length ? '<span class="dot"></span>' : ''}</button>
         <a class="btn primary" href="#/quotes" id="new-quote-top" style="white-space:nowrap">＋ Nouveau devis</a>
         <div class="avatar" title="${esc(full)}">${esc(initials(meta.first_name, meta.last_name))}</div>
@@ -49,15 +50,15 @@ function shell() {
     </div>
   </div>
   <button class="fab" id="fab" aria-label="Actions rapides">${I.plus}</button>
-  <div class="fab-menu hide" id="fab-menu">
-    <button data-act="quote">${I.quote} Nouveau devis</button>
-    <button data-act="client">${I.users} Nouveau client</button>
-    <button data-act="relance">${I.send} Relancer un client</button>
-    <button data-act="note">${I.note} Ajouter une note</button>
+  <div class="quick-menu hide" id="fab-menu">
+    <button data-act="quote"><i>${I.quote}</i><span>Devis</span></button>
+    <button data-act="client"><i>${I.users}</i><span>Client</span></button>
+    <button data-act="relance"><i>${I.send}</i><span>Relance</span></button>
+    <button data-act="note"><i>${I.note}</i><span>Note</span></button>
   </div>
-  <div class="mobile-bar">
-    ${NAV.slice(0, 5).map(([k, l, ic]) => `<button class="${S.page === k ? 'on' : ''}" data-nav="${k}">${I[ic]}<span>${l.split(' ')[0]}</span></button>`).join('')}
-  </div>`;
+  <nav class="mobile-bar">
+    ${[['dashboard','Accueil',I.dash],['quotes','Devis',I.quote],['clients','Clients',I.users],['sequences','Relances',I.send],['messages','Historique',I.chat]].map(([k,l,ic]) => `<button class="${S.page === k ? 'on' : ''}" data-nav="${k}"><i>${ic}</i><span>${l}</span></button>`).join('')}
+  </nav>`;
 
   $('#logout').addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.hash = '#/login'; location.reload(); });
   $('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));

@@ -810,3 +810,18 @@ body:has(.overlay){overflow:hidden}
   .obj-sphere2{width:52px;height:52px;left:6%;top:80%;opacity:.4}
   .obj-ring2{width:58px;height:58px;border-width:7px;right:-12px;top:5%;opacity:.4}
 }
+
+
+/* ================= V9 — barre du haut compacte ================= */
+@media (max-width:900px){
+  .topbar{padding:10px 12px !important;gap:8px !important;min-height:0 !important;height:auto !important;flex-wrap:nowrap}
+  .topbar .top-title{flex:1 1 auto;min-width:0}
+  .topbar .tt-name{font-size:14px !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+  .topbar .tt-date{display:none !important}
+  .topbar .search{display:none !important}
+  .topbar #new-quote-top{display:none !important}
+  .topbar .icon-btn,.topbar .burger,.topbar .quick{width:40px !important;height:40px !important;min-width:40px !important;padding:0 !important;border-radius:12px !important;display:grid !important;place-items:center}
+  .topbar .icon-btn svg,.topbar .icon-btn i svg{width:19px !important;height:19px !important}
+  .topbar .avatar{width:36px !important;height:36px !important;font-size:12px !important}
+  .content{padding-top:12px !important}
+}

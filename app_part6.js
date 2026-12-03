@@ -361,3 +361,33 @@ function drQuoteImage(id) {
   } else { page(false); finish(); }
 }
 window.drQuoteImage = drQuoteImage;
+
+
+/* ---------- Partager la relance via WhatsApp / e-mail ---------- */
+function drShareQuote(id, chan) {
+  var q = S.quotes.filter(function (x) { return x.id === id; })[0];
+  if (!q) return;
+  var c = S.clients.filter(function (x) { return x.id === q.client_id; })[0] || {};
+  var co = S.company || {};
+  var st = (S.steps || [])[0] || {};
+  var tpl = st.template || 'Bonjour [Prénom], je reviens vers vous concernant le devis [Numéro]. Avez-vous pu l\'étudier ? [Signature entreprise]';
+  var body = tpl
+    .replace(/\[Prénom\]/g, c.first_name || '')
+    .replace(/\[Nom\]/g, c.last_name || '')
+    .replace(/\[Entreprise\]/g, co.name || '')
+    .replace(/\[Numéro\]/g, q.number || '')
+    .replace(/\[Montant\]/g, ((Number(q.amount_cents) || 0) / 100).toFixed(2).replace('.', ',') + ' €')
+    .replace(/\[Date du devis\]/g, q.created_at ? dt(q.created_at) : '')
+    .replace(/\[Chantier\]/g, q.title || '')
+    .replace(/\[Signature entreprise\]/g, (S.settings && S.settings.signature) || co.signature || co.name || '');
+  if (chan === 'wa') {
+    var tel = String(c.phone || c.whatsapp || '').replace(/[^0-9]/g, '');
+    if (!tel) return toast('Ajoutez le numéro WhatsApp du client.', true);
+    if (tel.charAt(0) === '0') tel = '33' + tel.slice(1);
+    window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(body), '_blank');
+  } else {
+    if (!c.email) return toast('Ajoutez l\'e-mail du client.', true);
+    window.location.href = 'mailto:' + c.email + '?subject=' + encodeURIComponent('Devis ' + (q.number || '') + ' — ' + (co.name || '')) + '&body=' + encodeURIComponent(body);
+  }
+}
+window.drShareQuote = drShareQuote;

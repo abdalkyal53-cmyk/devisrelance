@@ -568,3 +568,105 @@ tbody tr:hover{background:rgba(255,91,74,.07)}
 @media (min-width:900px){
   .auth-wrap{max-width:440px}
 }
+
+/* ================= V4 — refonte intérieure ================= */
+.content{padding:30px 34px 60px}
+.page-head{margin-bottom:26px}
+.page-head h1{font-size:26px;font-weight:650;letter-spacing:-.03em;color:#FBF6F1}
+.page-head p{font-size:13.5px;color:#9A8F88;margin-top:7px}
+
+/* bandeau d'accueil */
+.dash-hero{
+  position:relative;overflow:hidden;border-radius:24px;padding:30px 32px;
+  background:
+    radial-gradient(720px 320px at 88% -30%,rgba(255,122,102,.22),rgba(255,122,102,0) 62%),
+    linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(26px) saturate(1.35);
+  box-shadow:0 34px 70px -46px rgba(0,0,0,.95);
+  display:grid;grid-template-columns:1.55fr .8fr;gap:26px;align-items:center;margin-bottom:26px
+}
+.dash-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 38%)}
+.dh-co{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.dh-co img,.dh-co .dh-co-fallback{width:46px;height:46px;border-radius:13px;object-fit:cover;display:grid;place-items:center;background:linear-gradient(180deg,#FF7A66,#F0473A);color:#fff;font-weight:700;font-size:15px;box-shadow:0 14px 28px -18px rgba(255,91,74,.95)}
+.dh-co-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.dh-co-txt strong{color:#FBF6F1;font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+.dh-co-txt a,.dh-co-txt span{font-size:12px;color:#A79B93;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh-co-txt a:hover{color:#FF9A8C}
+.dh-eyebrow{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8E8279;margin-bottom:10px}
+.dash-hero h1{font-size:30px;line-height:1.18;letter-spacing:-.035em;color:#FCF8F4;max-width:22ch;margin:0 0 10px}
+.dash-hero p{color:#A79B93;font-size:14px;margin:0}
+.dh-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.dh-side{display:grid;gap:12px;align-content:center}
+.dh-kpi{padding:16px 18px;border-radius:16px;background:rgba(12,10,9,.5);border:1px solid rgba(255,255,255,.08)}
+.dh-kpi span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8E8279;margin-bottom:6px}
+.dh-kpi strong{font-size:22px;letter-spacing:-.02em;color:#fff}
+
+/* indicateurs */
+.stats{gap:16px;margin-bottom:26px}
+.stat{border-radius:18px;padding:20px 20px 18px;transition:border-color .2s,background .2s}
+.stat:hover{border-color:rgba(255,91,74,.32);background:linear-gradient(155deg,rgba(255,255,255,.095),rgba(255,255,255,.035))}
+.stat .lbl{font-size:12.5px;letter-spacing:.01em;gap:9px}
+.stat .val{font-size:29px;letter-spacing:-.03em;margin-top:12px}
+.stat-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center}
+.stat .trend{font-size:11.5px;margin-top:8px}
+
+/* panneaux et tableaux */
+.panel{border-radius:18px;overflow:hidden;margin-bottom:20px}
+.panel-head{padding:16px 20px}
+.panel-head h2{font-size:14.5px;letter-spacing:.01em;font-weight:650}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+td{padding:14px 16px;font-size:13px}
+tbody tr{transition:background .16s}
+.bar-chart{padding:18px 20px 10px}
+
+/* boutons */
+.btn{height:40px;border-radius:11px;font-size:13px;font-weight:600;letter-spacing:.01em;transition:background .18s,border-color .18s,filter .18s}
+.btn.primary{box-shadow:0 18px 34px -22px rgba(255,91,74,.95)}
+.tab{border-radius:10px 10px 0 0;font-size:13px}
+.tabs{gap:6px}
+
+/* menu latéral */
+.sidebar{padding:20px 14px}
+.brand{font-size:15.5px;letter-spacing:-.01em}
+.side-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin:16px 0 6px}
+.side-link{border-radius:10px;font-size:13px;padding:10px 12px;transition:background .16s,color .16s}
+.side-link.on{position:relative}
+.side-link.on:before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#FF8B7D,#F0473A)}
+
+/* champs */
+.field label{font-size:12px;letter-spacing:.01em;margin-bottom:7px;display:block}
+.field input,.field select,.field textarea{border-radius:11px;font-size:14px;padding:11px 13px}
+.field{margin-bottom:14px}
+.field textarea{min-height:76px;resize:vertical}
+
+/* logo à l'inscription */
+.logo-pick{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo-preview{width:76px;height:76px;border-radius:18px;flex:none;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px dashed rgba(255,255,255,.18);color:#8E8279;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.logo-preview img{width:100%;height:100%;object-fit:cover}
+.logo-pick input[type=file]{font-size:12px;color:#B5A9A1;max-width:100%}
+.logo-pick input[type=file]::file-selector-button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#F4EDE7;border-radius:9px;padding:8px 12px;margin-right:10px;font-weight:600;cursor:pointer}
+
+/* carte de connexion */
+.auth-card{border-radius:22px;padding:32px 30px}
+@media (max-width:980px){
+  .dash-hero{grid-template-columns:1fr;padding:24px 22px;border-radius:20px}
+  .dash-hero h1{font-size:24px}
+  .dh-side{grid-template-columns:1fr 1fr}
+  .content{padding:18px 16px 90px}
+}
+
+/* connexions */
+.connex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.connex-card{padding:18px;border-radius:16px;background:linear-gradient(155deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09)}
+.connex-card.on{border-color:rgba(143,216,168,.4);background:linear-gradient(155deg,rgba(143,216,168,.10),rgba(255,255,255,.02))}
+.connex-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.connex-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em;background:rgba(255,91,74,.16);color:#FF9A8C}
+.connex-ico.sms{background:rgba(242,179,107,.16);color:#F5C489}
+.connex-ico.mail{background:rgba(143,216,168,.16);color:#9FE0B5}
+.connex-head strong{display:block;font-size:13.5px;color:#F7F1EB}
+.connex-head span{font-size:11.5px;color:#9A8F88}
+.switch{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#B5A9A1;line-height:1.45}
+.switch input{margin-top:2px;accent-color:#FF5B4A}
+@media (max-width:1000px){.connex-grid{grid-template-columns:1fr}}

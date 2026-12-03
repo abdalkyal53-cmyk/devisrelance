@@ -59,7 +59,7 @@ function authScreen(mode) {
           <div class="field"><label>Entreprise</label><input name="company" required placeholder="Benali Rénovation"/></div>
           <div class="field"><label>Téléphone</label><input name="phone" required placeholder="06 12 34 56 78"/></div>` : ''}
           <div class="field"><label>E-mail ou code administrateur</label><input type="text" name="email" required placeholder="vous@entreprise.fr" autocomplete="username"/></div>
-          <div class="field"><label>Mot de passe</label><input type="password" name="password" required minlength="8" placeholder="8 caractères minimum" autocomplete="${signup ? 'new-password' : 'current-password'}"/></div>
+          <div class="field"><label>Mot de passe</label><input type="password" name="password" required ${signup ? 'minlength="8"' : ''} placeholder="${signup ? '8 caractères minimum' : 'Votre mot de passe'}" autocomplete="${signup ? 'new-password' : 'current-password'}"/></div>
           ${signup ? `<label class="small muted" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" required style="margin-top:2px"/> J'accepte les <a href="/legal.html#cgu" style="color:#3B82F6">CGU</a> et la <a href="/legal.html#confidentialite" style="color:#3B82F6">politique de confidentialité</a>.</label>` : ''}
           <button class="btn primary" style="width:100%;justify-content:center" type="submit">${signup ? 'Créer mon compte' : 'Se connecter'}</button>
         </form>

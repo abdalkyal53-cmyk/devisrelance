@@ -172,9 +172,11 @@ function pageDashboard() {
 function pageQuotes() {
   const q = S.q.toLowerCase();
   let list = S.quotes.filter(x => x.status !== 'archive');
-  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? ['envoye', 'attente', 'relance_programmee'].includes(x.status) : x.status === S.filter);
+  const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
+  const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
-  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
+  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
   <div class="q-toolbar">
@@ -182,7 +184,7 @@ function pageQuotes() {
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
   </div>
   <div class="panel">
-    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Statut</th></tr></thead><tbody>
+    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Délai</th><th>Statut</th></tr></thead><tbody>
       ${list.map(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
         return `<tr onclick="openQuote('${x.id}')">
         <td data-l="Client"><span class="strong">${esc(quoteClient(x))}</span></td>
@@ -191,6 +193,7 @@ function pageQuotes() {
         <td data-l="Montant">${eur2(x.amount_cents)}</td>
         <td data-l="Envoyé">${x.sent_on ? dt(x.sent_on) : '—'}</td>
         <td data-l="Relance">${last ? dts(last.created_at) : '<span class="muted">—</span>'}</td>
+        <td data-l="Délai">${(() => { if (!x.sent_on || !['envoye','attente','relance_programmee'].includes(x.status)) return '<span class="muted">—</span>'; const d = Math.max(0, Math.floor((Date.now() - new Date(x.sent_on).getTime()) / 86400000)); return `<span class="tag ${d >= 14 ? 'refuse' : d >= 7 ? 'attente' : 'brouillon'}">${d} j</span>`; })()}</td>
         <td data-l="Statut">${tag(x.status)}</td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
   </div>`;

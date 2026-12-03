@@ -186,7 +186,7 @@ function pageQuotes() {
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
+  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
   <div class="q-toolbar">
     <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}${k === 'tous' ? ' · ' + S.quotes.filter(x => x.status !== 'archive').length : ''}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>

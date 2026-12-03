@@ -785,3 +785,28 @@ body:has(.overlay){overflow:hidden}
 .panel,.card,.stat,.btn,.chip,.tab,.quick-menu,.mobile-bar button{animation:none !important}
 .btn:hover,.btn:active,.card:hover,.stat:hover,.panel:hover,.chip:hover,.tab:hover,.mobile-bar button:hover,.mobile-bar button:active,.quick-menu button:hover,.row:hover,tr:hover,.dh-co:hover{transform:none !important;filter:none !important}
 .btn:active,.mobile-bar button:active{transform:none !important;scale:1 !important}
+
+
+/* ================= V8 — objets 3D plus vivants ================= */
+.obj-sphere{animation:drFloatWide 13s ease-in-out infinite}
+.obj-pearl{animation:drFloatWide 9s ease-in-out infinite reverse}
+.obj-ring{animation:drRingFast 15s linear infinite}
+.obj-cube{animation:drCubeFast 17s linear infinite}
+.obj-sphere2{width:74px;height:74px;left:13%;top:76%;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#ffd2bb,#ff8b74 40%,#c8362a 100%);
+  box-shadow:0 26px 50px -26px rgba(255,91,74,.75);opacity:.5;
+  animation:drFloatWide 11s ease-in-out infinite}
+.obj-ring2{width:84px;height:84px;right:26%;top:5%;border-radius:50%;
+  border:9px solid rgba(255,196,168,.3);opacity:.55;
+  animation:drRingFast 13s linear infinite reverse}
+@keyframes drFloatWide{
+  0%,100%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  33%{transform:translate3d(22px,-38px,0) rotate(10deg) scale(1.05)}
+  66%{transform:translate3d(-18px,-14px,0) rotate(-6deg) scale(.97)}
+}
+@keyframes drRingFast{0%{transform:rotateX(60deg) rotateZ(0)}100%{transform:rotateX(60deg) rotateZ(360deg)}}
+@keyframes drCubeFast{0%{transform:rotateX(20deg) rotateY(0)}100%{transform:rotateX(20deg) rotateY(360deg)}}
+@media (max-width:760px){
+  .obj-sphere2{width:52px;height:52px;left:6%;top:80%;opacity:.4}
+  .obj-ring2{width:58px;height:58px;border-width:7px;right:-12px;top:5%;opacity:.4}
+}

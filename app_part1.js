@@ -50,7 +50,7 @@ function authScreen(mode) {
   $('#root').innerHTML = `
   <div style="min-height:100vh;display:grid;place-items:center;padding:22px;background:linear-gradient(180deg,#F8FAFC,#EEF4FF)">
     <div style="width:100%;max-width:430px">
-      <a href="index.html" class="brand" style="justify-content:center;margin-bottom:22px;display:flex"><span class="logo">D</span> DevisRelance</a>
+      <a href="index.html" class="brand" style="justify-content:center;margin-bottom:22px;display:flex"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(30,58,138,.35)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</a>
       <div class="card" style="padding:26px">
         <h2 style="margin-bottom:6px">${signup ? 'Créer votre compte' : 'Se connecter'}</h2>
         <p class="small muted" style="margin:0 0 20px">${signup ? '14 jours offerts, sans carte bancaire.' : 'Heureux de vous revoir.'}</p>

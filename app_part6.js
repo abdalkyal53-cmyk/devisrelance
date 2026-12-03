@@ -253,9 +253,6 @@ function drQuoteImage(id) {
     g.strokeStyle = '#111111'; g.lineWidth = 2;
     g.strokeRect(34, 34, W - 68, H - 68);
 
-    var y = 108;
-    if (logoOff) { text(co.name || '', L + 130, y + 40, 26, 700, '#111111'); y += 0; }
-
     // colonne entreprise
     var cy = logoOff ? 236 : 130;
     text(co.name || '', L, cy, 26, 700, '#111111');

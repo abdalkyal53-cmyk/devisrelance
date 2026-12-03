@@ -58,7 +58,7 @@ function authScreen(mode) {
           ${signup ? `<div class="row2"><div class="field"><label>Prénom</label><input name="first_name" required placeholder="Karim"/></div><div class="field"><label>Nom</label><input name="last_name" required placeholder="Benali"/></div></div>
           <div class="field"><label>Entreprise</label><input name="company" required placeholder="Benali Rénovation"/></div>
           <div class="field"><label>Téléphone</label><input name="phone" required placeholder="06 12 34 56 78"/></div>` : ''}
-          <div class="field"><label>E-mail</label><input type="email" name="email" required placeholder="vous@entreprise.fr" autocomplete="email"/></div>
+          <div class="field"><label>E-mail ou code administrateur</label><input type="text" name="email" required placeholder="vous@entreprise.fr" autocomplete="username"/></div>
           <div class="field"><label>Mot de passe</label><input type="password" name="password" required minlength="8" placeholder="8 caractères minimum" autocomplete="${signup ? 'new-password' : 'current-password'}"/></div>
           ${signup ? `<label class="small muted" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" required style="margin-top:2px"/> J'accepte les <a href="/legal.html#cgu" style="color:#3B82F6">CGU</a> et la <a href="/legal.html#confidentialite" style="color:#3B82F6">politique de confidentialité</a>.</label>` : ''}
           <button class="btn primary" style="width:100%;justify-content:center" type="submit">${signup ? 'Créer mon compte' : 'Se connecter'}</button>
@@ -84,7 +84,9 @@ function authScreen(mode) {
         options: { data: { first_name: f.get('first_name'), last_name: f.get('last_name'), company: f.get('company'), phone: f.get('phone') } }
       });
     } else {
-      res = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+      const ident = String(f.get('email') || '').trim();
+      if (ident === '21235') { drAdminLogin(ident, String(f.get('password') || '')); return; }
+      res = await sb.auth.signInWithPassword({ email: ident, password: f.get('password') });
     }
     if (res.error) {
       err.textContent = res.error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : res.error.message;

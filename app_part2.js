@@ -19,9 +19,10 @@ function shell() {
   $('#root').innerHTML = `
   <div class="shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand" style="padding:4px 6px"><span class="logo">D</span> DevisRelance</div>
+      <div class="brand" style="padding:4px 6px"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(30,58,138,.35)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</div>
       <nav class="side-nav">
-        ${NAV.map(([k, l, ic]) => `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[ic]}<span>${l}</span></a>`).join('')}
+        ${[['Pilotage', ['dashboard', 'quotes', 'clients']], ['Relances', ['sequences', 'messages']], ['Analyse', ['stats']], ['Compte', ['settings', 'billing']]]
+          .map(([label, keys]) => `<div class="side-label">${label}</div>` + keys.map(k => { const row = NAV.find(n => n[0] === k); return `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[row[2]]}<span>${row[1]}</span></a>`; }).join('')).join('')}
       </nav>
       <div class="side-foot">
         <div class="user-chip" id="user-chip">
@@ -31,13 +32,13 @@ function shell() {
             <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(full)}</div>
           </div>
         </div>
-        <a class="side-link" href="#/settings" style="margin-top:4px">${I.cog}<span>Paramètres du compte</span></a>
         <a class="side-link" id="logout" href="#">${I.logout}<span>Déconnexion</span></a>
       </div>
     </aside>
     <div class="main">
       <header class="topbar">
         <button class="icon-btn burger" id="burger">${I.menu}</button>
+        <div class="top-title"><span class="tt-name">${(NAV.find(n => n[0] === S.page) || ['', 'Tableau de bord'])[1]}</span><span class="tt-date">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
         <div class="search">${I.search}<input id="global-search" placeholder="Rechercher un devis, un client…" value="${esc(S.q)}"/></div>
         <button class="icon-btn" id="bell" title="Notifications">${I.bell}${S.activities.length ? '<span class="dot"></span>' : ''}</button>
         <a class="btn primary" href="#/quotes" id="new-quote-top" style="white-space:nowrap">＋ Nouveau devis</a>
@@ -98,16 +99,32 @@ function pageDashboard() {
   const s = stats();
   const follow = s.pending.slice(0, 6);
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
+  const now = new Date();
+  const monthKey = now.toISOString().slice(0, 7);
+  const signedMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === monthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const dateLong = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const firstName = (S.session.user.user_metadata.first_name || '').trim();
   $('#view').innerHTML = `
-  <div class="page-head">
-    <div><h1>Tableau de bord</h1><p>Bonjour ${esc((S.session.user.user_metadata.first_name || ''))}, voici où en sont vos devis.</p></div>
-    <button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button>
-  </div>
+  <section class="dash-hero">
+    <div class="dh-main">
+      <span class="dh-eyebrow">${esc(dateLong)}</span>
+      <h1>Bonjour ${esc(firstName || 'à vous')}, on relance aujourd'hui ?</h1>
+      <p>${s.pending.length} devis sans réponse · ${eur(s.sentAmount)} en jeu · ${s.signed.length} signés</p>
+      <div class="dh-actions">
+        <button class="btn dh-cta" onclick="quoteModal()">＋ Nouveau devis</button>
+        <a class="btn dh-ghost" href="#/sequences">Voir les relances</a>
+      </div>
+    </div>
+    <div class="dh-side">
+      <div class="dh-kpi"><span>Signé ce mois</span><strong>${eur(signedMonth)}</strong></div>
+      <div class="dh-kpi"><span>Taux de conversion</span><strong>${s.conv} %</strong></div>
+    </div>
+  </section>
   <div class="stats">
-    <div class="stat"><div class="lbl">${I.quote} Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>
-    <div class="stat"><div class="lbl">${I.chart} En attente</div><div class="val">${eur(s.sentAmount)}</div><span class="trend" style="color:#B45309">${s.pending.length} devis à suivre</span></div>
-    <div class="stat"><div class="lbl">${I.check} Devis signés</div><div class="val">${s.signed.length}</div><span class="trend up">Taux de conversion ${s.conv} %</span></div>
-    <div class="stat"><div class="lbl">${I.zap} CA récupéré</div><div class="val">${eur(s.recovered)}</div><span class="trend up">devis signés après relance</span></div>
+    <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>
+    <div class="stat"><div class="lbl"><span class="stat-ico">${I.chart}</span> En attente</div><div class="val">${eur(s.sentAmount)}</div><span class="trend" style="color:#B45309">${s.pending.length} devis à suivre</span></div>
+    <div class="stat"><div class="lbl"><span class="stat-ico ok">${I.check}</span> Devis signés</div><div class="val">${s.signed.length}</div><span class="trend up">Taux de conversion ${s.conv} %</span></div>
+    <div class="stat"><div class="lbl"><span class="stat-ico acc">${I.zap}</span> CA récupéré</div><div class="val">${eur(s.recovered)}</div><span class="trend up">devis signés après relance</span></div>
   </div>
   <div class="split">
     <div>
@@ -157,8 +174,11 @@ function pageQuotes() {
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Mes devis</h1><p>${S.quotes.length} devis enregistrés</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
-  <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés</p></div><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div>
+  <div class="q-toolbar">
+    <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}${k === 'tous' ? ' · ' + S.quotes.filter(x => x.status !== 'archive').length : ''}</button>`).join('')}</div>
+    <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
+  </div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Statut</th></tr></thead><tbody>
       ${list.map(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
@@ -173,6 +193,8 @@ function pageQuotes() {
     </tbody></table>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
   </div>`;
   $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+  const qs = $('#quote-search');
+  if (qs) qs.addEventListener('input', () => { S.q = qs.value; const v = S.q; renderPage(); const el = $('#quote-search'); if (el) { el.focus(); el.value = v; } });
 }
 
 /* ---------- Clients ---------- */

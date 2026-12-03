@@ -220,20 +220,19 @@ function drQuoteImage(id) {
   if (!q) return;
   var c = S.clients.filter(function (x) { return x.id === q.client_id; })[0] || {};
   var co = S.company || {};
-  var W = 1240, H = 1754, PAD = 88;
+  var W = 1240, H = 1754, L = 78, R = W - 78;
   var cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   var g = cv.getContext('2d');
   g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#F0473A'; g.fillRect(0, 0, W, 12);
 
-  function font(sz, w) { g.font = (w || 500) + ' ' + sz + 'px Inter, Helvetica, Arial, sans-serif'; }
+  function font(sz, w, fam) { g.font = (w || 400) + ' ' + sz + 'px ' + (fam || 'Arial, Helvetica, sans-serif'); }
   function text(s, x, y, sz, w, col, align) {
-    font(sz, w); g.fillStyle = col || '#12100E'; g.textAlign = align || 'left';
+    font(sz, w); g.fillStyle = col || '#111111'; g.textAlign = align || 'left';
     g.fillText(String(s == null ? '' : s), x, y); g.textAlign = 'left';
   }
   function wrapT(s, x, y, maxW, sz, lh, w, col) {
-    font(sz, w); g.fillStyle = col || '#5C534C';
+    font(sz, w); g.fillStyle = col || '#555555';
     var words = String(s || '').split(/\s+/), line = '', yy = y;
     for (var i = 0; i < words.length; i++) {
       var t = line ? line + ' ' + words[i] : words[i];
@@ -243,94 +242,125 @@ function drQuoteImage(id) {
     if (line) g.fillText(line, x, yy);
     return yy;
   }
-  function rrect(x, y, w, h, r, fill, stroke) {
-    g.beginPath();
-    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); }
-  }
   function money(cents) { return ((Number(cents) || 0) / 100).toFixed(2).replace('.', ',') + ' \u20AC'; }
+  function eur(v) { return (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + ' \u20AC'; }
 
-  var y = PAD + 24;
+  var ttc = (Number(q.amount_cents) || 0) / 100;
+  var ht = ttc / 1.2;
+  var tva = ttc - ht;
 
-  function body(off) {
-    var cx = PAD + off;
-    var yy = y + 34;
-    if (co.name) { text(co.name, cx, yy, 34, 800, '#12100E'); yy += 34; }
-    var lines = [];
-    if (co.address) lines.push(co.address);
-    if (co.phone) lines.push('Tél. ' + co.phone);
-    if (co.email) lines.push(co.email);
-    if (co.website) lines.push(co.website.replace(/^https?:\/\//, ''));
-    if (co.siret) lines.push('SIRET ' + co.siret);
-    for (var i = 0; i < lines.length && i < 6; i++) { text(lines[i], cx, yy, 20, 400, '#6B6259'); yy += 27; }
+  function page(logoOff) {
+    g.strokeStyle = '#111111'; g.lineWidth = 2;
+    g.strokeRect(34, 34, W - 68, H - 68);
 
-    // bloc droit
-    text('DEVIS', W - PAD, y + 56, 52, 800, '#F0473A', 'right');
-    text('N° ' + (q.number || ''), W - PAD, y + 96, 24, 700, '#12100E', 'right');
-    if (q.created_at) text('Date : ' + dt(q.created_at), W - PAD, y + 130, 20, 400, '#6B6259', 'right');
-    if (q.valid_until) text("Valable jusqu'au " + dt(q.valid_until), W - PAD, y + 160, 20, 400, '#6B6259', 'right');
+    var y = 108;
+    if (logoOff) { text(co.name || '', L + 130, y + 40, 26, 700, '#111111'); y += 0; }
 
-    var lineY = Math.max(yy, y + 190) + 18;
-    g.strokeStyle = '#EADFD6'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(PAD, lineY); g.lineTo(W - PAD, lineY); g.stroke();
+    // colonne entreprise
+    var cy = logoOff ? 236 : 130;
+    text(co.name || '', L, cy, 26, 700, '#111111');
+    cy += 34;
+    var infos = [];
+    if (co.address) infos.push(co.address);
+    if (co.phone) infos.push(co.phone);
+    if (co.email) infos.push(co.email);
+    if (co.website) infos.push(co.website.replace(/^https?:\/\//, ''));
+    if (co.siret) infos.push('SIRET : ' + co.siret);
+    for (var i = 0; i < infos.length; i++) { text(infos[i], L, cy, 17, 400, '#333333'); cy += 26; }
 
-    // client
-    var by = lineY + 34;
-    rrect(PAD, by, W - PAD * 2, 150, 16, '#FBF7F4', '#EFE3D9');
-    text('CLIENT', PAD + 26, by + 40, 16, 700, '#A2897C');
-    var cl = ((c.first_name || '') + ' ' + (c.last_name || '')).trim();
-    text(cl || '—', PAD + 26, by + 78, 26, 700, '#12100E');
-    var sub = [c.company, c.address, c.phone, c.email].filter(Boolean).join(' · ');
-    wrapT(sub, PAD + 26, by + 112, W - PAD * 2 - 60, 19, 25, 400, '#6B6259');
+    // colonne droite
+    text('DEVIS #' + (q.number || ''), R, 120, 34, 700, '#111111', 'right');
+    if (q.created_at) text('Emission : ' + dt(q.created_at), R, 168, 16, 400, '#333333', 'right');
+    if (q.valid_until) text('Echeance : ' + dt(q.valid_until), R, 194, 16, 400, '#333333', 'right');
+    var cl = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || c.company || '\u2014';
+    text(cl, R, 250, 22, 700, '#111111', 'right');
+    if (c.phone) text(c.phone, R, 280, 17, 400, '#333333', 'right');
+    else if (c.email) text(c.email, R, 280, 17, 400, '#333333', 'right');
 
     // tableau
-    var ty = by + 200;
-    rrect(PAD, ty, W - PAD * 2, 54, 12, '#F0473A');
-    text('DÉSIGNATION', PAD + 24, ty + 35, 18, 700, '#FFFFFF');
-    text('QTÉ', W - PAD - 300, ty + 35, 18, 700, '#FFFFFF', 'right');
-    text('MONTANT', W - PAD - 24, ty + 35, 18, 700, '#FFFFFF', 'right');
+    var ty = Math.max(cy + 40, 360);
+    var hh = 46;
+    g.fillStyle = '#0B1B39'; g.fillRect(L, ty, R - L, hh);
+    text('ARTICLES & PRESTATIONS', L + 16, ty + 29, 13, 700, '#FFFFFF');
+    text('QTE', 700, ty + 29, 13, 700, '#FFFFFF', 'right');
+    text('PU HT', 810, ty + 29, 13, 700, '#FFFFFF', 'right');
+    text('PU TTC', 920, ty + 29, 13, 700, '#FFFFFF', 'right');
+    text('TVA', 1010, ty + 29, 13, 700, '#FFFFFF', 'right');
+    text('TOTAL TTC', R - 16, ty + 29, 13, 700, '#FFFFFF', 'right');
 
-    var ry = ty + 54;
-    text(q.title || 'Prestation', PAD + 24, ry + 46, 22, 600, '#12100E');
-    text('1', W - PAD - 300, ry + 46, 22, 500, '#12100E', 'right');
-    text(money(q.amount_cents), W - PAD - 24, ry + 46, 22, 700, '#12100E', 'right');
-    g.strokeStyle = '#F0E7DF'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(PAD, ry + 72); g.lineTo(W - PAD, ry + 72); g.stroke();
+    var ry = ty + hh;
+    var label = q.title || 'Prestation';
+    text(label, L + 16, ry + 34, 17, 600, '#111111');
+    text('1', 700, ry + 34, 17, 400, '#111111', 'right');
+    text(eur(ht), 810, ry + 34, 17, 400, '#111111', 'right');
+    text(eur(ttc), 920, ry + 34, 17, 400, '#111111', 'right');
+    text('20%', 1010, ry + 34, 17, 400, '#111111', 'right');
+    text(eur(ttc), R - 16, ry + 34, 17, 600, '#111111', 'right');
 
-    // total
-    var tt = ry + 118;
-    rrect(W - PAD - 400, tt, 400, 100, 16, '#141110');
-    text('TOTAL DU DEVIS', W - PAD - 376, tt + 40, 16, 700, '#B9A79B');
-    text(money(q.amount_cents), W - PAD - 24, tt + 82, 34, 800, '#FFF7F3', 'right');
+    var dy = ry + 62;
+    if (q.description) {
+      dy = wrapT(q.description, L + 16, dy, R - L - 32, 15, 21, 400, '#555555') + 26;
+    }
+    g.strokeStyle = '#DDDDDD'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(L, dy - 8); g.lineTo(R, dy - 8); g.stroke();
 
-    // validité + signature
-    var sy = tt + 170;
-    text('Bon pour accord', PAD, sy, 20, 700, '#12100E');
-    text('Date et signature du client', PAD, sy + 30, 18, 400, '#8A8078');
-    g.strokeStyle = '#D8CCC3'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(PAD, sy + 130); g.lineTo(PAD + 380, sy + 130); g.stroke();
-    if (co.signature) { wrapT(co.signature, W - PAD - 380, sy, 380, 18, 24, 400, '#6B6259'); }
+    // totaux
+    var txL = 800, txR = R - 16, tyy = dy + 40;
+    function totRow(labelTxt, val, bold, colr) {
+      text(labelTxt, txL, tyy, 15, bold ? 700 : 400, colr || '#333333');
+      text(val, txR, tyy, 15, bold ? 700 : 400, colr || '#333333', 'right');
+      tyy += 30;
+    }
+    totRow('TOTAL HT', eur(ht), true);
+    totRow('Taux de TVA', '20%');
+    totRow('TVA 20%', eur(tva));
+    g.strokeStyle = '#111111'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(txL, tyy - 20); g.lineTo(txR, tyy - 20); g.stroke();
+    totRow('TOTAL TTC', eur(ttc), true);
 
-    text('Devis généré avec DevisRelance', W / 2, H - 70, 16, 500, '#B7A79C', 'center');
+    tyy += 6;
+    g.fillStyle = '#0B1B39'; g.fillRect(txL, tyy, txR - txL, 42);
+    text('SOLDE TOTAL', txL + 12, tyy + 27, 15, 700, '#FFFFFF');
+    text(eur(ttc), txR - 12, tyy + 27, 15, 700, '#FFFFFF', 'right');
+
+    // conditions
+    var my = tyy + 84;
+    text('Modalites et conditions de reglement', L, my, 15, 700, '#111111');
+    my += 26;
+    my = wrapT('Paiement comptant a la signature du devis, ou selon les modalites convenues. Especes, virement bancaire ou carte bancaire.', L, my, R - L, 13.5, 19, 400, '#444444') + 34;
+    text('Mentions obligatoires', L, my, 15, 700, '#111111');
+    my += 26;
+    my = wrapT('Devis valable ' + (q.valid_until ? 'jusqu\'au ' + dt(q.valid_until) : '30 jours') + '. Le client reconnait avoir pris connaissance des conditions ci-dessus. TVA au taux de 20% sauf mention contraire.', L, my, R - L, 13.5, 19, 400, '#444444') + 40;
+    text('Merci de votre confiance !', L, my, 15, 600, '#111111');
+
+    // pied
+    var fy = H - 96;
+    g.strokeStyle = '#DDDDDD'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(L, fy - 26); g.lineTo(R, fy - 26); g.stroke();
+    var foot = [co.name, co.siret ? 'SIRET : ' + co.siret : '', co.website ? co.website.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(' \u00B7 ');
+    text(foot, L, fy, 12, 400, '#777777');
+    text('1/1', R, fy, 12, 400, '#777777', 'right');
   }
-
-  if (co.logo_url) {
-    var im = new Image();
-    im.onload = function () { g.drawImage(im, PAD, y - 12, 118, 118); body(150); finish(); };
-    im.onerror = function () { body(0); finish(); };
-    im.src = co.logo_url;
-  } else { body(0); finish(); }
 
   function finish() {
     var data = cv.toDataURL('image/png');
     var name = 'Devis-' + String(q.number || 'document').replace(/[^A-Za-z0-9_-]/g, '-') + '.png';
-    modal('Devis ' + esc(q.number || '') + ' — image', 
-      '<p class="small muted" style="margin:0 0 12px">Document prêt. Touchez « Enregistrer l\'image » ou appuyez longuement sur l\'aperçu.</p>' +
+    modal('Devis ' + esc(q.number || '') + ' \u2014 image',
+      '<p class="small muted" style="margin:0 0 12px">Document pret. Touchez \u00AB Enregistrer l\'image \u00BB ou appuyez longuement sur l\'apercu.</p>' +
       '<img src="' + data + '" alt="Devis" style="width:100%;display:block;border-radius:12px;border:1px solid rgba(0,0,0,.12)"/>',
       '<button class="btn" onclick="closeModal()">Fermer</button><a class="btn primary" download="' + name + '" href="' + data + '">Enregistrer l\'image</a>');
   }
-}
 
+  if (co.logo_url) {
+    var im = new Image();
+    im.onload = function () {
+      var max = 100, w0 = im.width || max, h0 = im.height || max;
+      var sc = Math.min(max / w0, max / h0);
+      g.drawImage(im, L, 92, w0 * sc, h0 * sc);
+      page(true); finish();
+    };
+    im.onerror = function () { page(false); finish(); };
+    im.src = co.logo_url;
+  } else { page(false); finish(); }
+}
 window.drQuoteImage = drQuoteImage;

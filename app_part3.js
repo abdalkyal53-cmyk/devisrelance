@@ -62,6 +62,9 @@ function pageStats() {
   const signedAmount = s.signed.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
   const followed = s.q.reduce((a, b) => a + Number(b.amount_cents || 0), 0);
   const relances = S.messages.filter(m => m.direction === 'out').length;
+  const PENDING = ['envoye', 'attente', 'relance_programmee', 'interesse'];
+  const pendingQuotes = S.quotes.filter(q => PENDING.indexOf(q.status) >= 0);
+  const pendingAmount = pendingQuotes.reduce((a, b) => a + Number(b.amount_cents || 0), 0);
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
@@ -86,6 +89,7 @@ function pageStats() {
     <table><tbody>
       ${Object.keys(STATUS_LABEL).map(k => { const n = S.quotes.filter(q => q.status === k).length; return n ? `<tr><td>${STATUS_LABEL[k]}</td><td class="t-right strong">${n}</td></tr>` : ''; }).join('')}
     </tbody></table>
+    <p class="small muted" style="margin:12px 0 0">Montant en attente de réponse : <strong>${eur(pendingAmount)}</strong> · ${pendingQuotes.length} devis</p>
   </div>`;
 }
 

@@ -78,6 +78,8 @@ function pageStats() {
   const topClients = S.clients.map(c => ({ c: c, ca: caOf(c.id) })).filter(x => x.ca > 0).sort((a, b) => b.ca - a.ca).slice(0, 5);
   const replied = S.quotes.filter(q => S.messages.some(m => m.quote_id === q.id && m.direction === 'in')).length;
   const respRate = s.sent.length ? Math.round(replied / s.sent.length * 100) : 0;
+  const repliedQ = S.quotes.filter(q => q.sent_on && S.messages.some(m => m.quote_id === q.id && m.direction === 'in'));
+  const avgRespDays = repliedQ.length ? Math.round(repliedQ.reduce((a, q) => { const f = S.messages.filter(m => m.quote_id === q.id && m.direction === 'in').sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)))[0]; return a + Math.max(0, (new Date(f.created_at) - new Date(q.sent_on)) / 86400000); }, 0) / repliedQ.length) : null;
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   const byChan = ['sms', 'whatsapp'].map(ch => ({ ch: ch, out: S.messages.filter(m => m.direction === 'out' && m.channel === ch).length, inb: S.messages.filter(m => m.direction === 'in' && m.channel === ch).length }));
   const chanTotal = byChan.reduce((a, b) => a + b.out, 0);
@@ -108,6 +110,7 @@ function pageStats() {
     </tbody></table>
     <p class="small muted" style="margin:12px 0 0">Montant en attente de réponse : <strong>${eur(pendingAmount)}</strong> · ${pendingQuotes.length} devis</p>
     <p class="small muted" style="margin:6px 0 0">Taux de réponse : <strong>${respRate} %</strong> · ${replied} devis sur ${s.sent.length} ont reçu une réponse</p>
+    <p class="small muted" style="margin:6px 0 0">Délai moyen de réponse client : <strong>${avgRespDays === null ? '—' : avgRespDays + ' jour(s)'}</strong>${repliedQ.length ? ' · ' + repliedQ.length + ' devis avec réponse datée' : ''}</p>
     <p class="small muted" style="margin:6px 0 0">Délai moyen de signature : <strong>${avgSignDays === null ? '—' : avgSignDays + ' jour(s)'}</strong></p>
   </div>`;
 }

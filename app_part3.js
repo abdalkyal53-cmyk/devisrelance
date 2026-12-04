@@ -39,11 +39,14 @@ function pageMessages() {
   const q = S.q.toLowerCase();
   let list = S.messages;
   if (S.filter !== 'tous') list = list.filter(m => S.filter === 'sms' ? m.channel === 'sms' : S.filter === 'whatsapp' ? m.channel === 'whatsapp' : m.status === S.filter);
-  if (q) list = list.filter(m => ((m.body || '') + ' ' + (m.to_number || '')).toLowerCase().includes(q));
+  if (q) list = list.filter(m => { const c = S.clients.find(x => x.id === m.client_id); return ((m.body || '') + ' ' + (m.to_number || '') + ' ' + (c ? ((c.first_name || '') + ' ' + (c.last_name || '')) : '')).toLowerCase().includes(q); });
   const stLabel = { programme: 'Programmé', envoye: 'Envoyé', livre: 'Livré', echec: 'Échec', reponse: 'Réponse reçue', non_configure: 'Prestataire non connecté' };
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)</p></div></div>
+  <div class="q-toolbar">
   <div class="filters">${[['tous', 'Tous'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['echec', 'Échecs'], ['programme', 'Programmés']].map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
+  <div class="q-search">${I.search}<input id="msg-search" placeholder="Rechercher un message, un numéro, un client" value="${esc(S.q || '')}"/></div>
+  </div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>Numéro</th><th>Canal</th><th>Message</th><th>Date</th><th>Statut</th></tr></thead><tbody>
       ${list.map(m => { const c = S.clients.find(x => x.id === m.client_id); return `<tr>
@@ -55,7 +58,9 @@ function pageMessages() {
         <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun message</h3><p>Les SMS et WhatsApp envoyés apparaîtront ici, avec leur statut réel fourni par le prestataire.</p></div>`}
   </div>`;
-  $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+  $('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+  const ms = $('#msg-search');
+  if (ms) ms.addEventListener('input', () => { S.q = ms.value; const v = S.q; renderPage(); const el = $('#msg-search'); if (el) { el.focus(); el.value = v; } });
 }
 
 /* ---------- Stats ---------- */

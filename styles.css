@@ -22,7 +22,7 @@ h3{font-size:16px;font-weight:600}
 .landing{max-width:1120px;margin:0 auto;padding:0 24px 80px}
 .nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy);font-size:16px}
-.logo{width:32px;height:32px;border-radius:9px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:700}
+.logo{width:24px;height:24px;border-radius:7px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
 .nav-links{display:flex;gap:26px;align-items:center;color:var(--muted);font-weight:500}
 .hero{padding:56px 0 40px;max-width:720px}
 .hero h1{font-size:50px;line-height:1.08;letter-spacing:-.035em}
@@ -628,7 +628,7 @@ tbody tr{transition:background .16s}
 
 /* menu latéral */
 .sidebar{padding:20px 14px}
-.brand{font-size:15.5px;letter-spacing:-.01em}
+.brand{font-size:14px;letter-spacing:-.01em}
 .side-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin:16px 0 6px}
 .side-link{border-radius:10px;font-size:13px;padding:10px 12px;transition:background .16s,color .16s}
 .side-link.on{position:relative}
@@ -842,3 +842,59 @@ body:has(.overlay){overflow:hidden}
 
 /* Contour visible au clavier */
 :focus-visible{outline:2px solid #C08457;outline-offset:2px;border-radius:8px}
+
+
+/* ================= V11 — boutons flottants : 3 styles ================= */
+/* Style choisi dans Paramètres → Affichage, appliqué sur html[data-fb="1|2|3"] */
+@media (max-width:980px){
+  /* Style 1 — Pilule en verre */
+  html[data-fb="1"] .mobile-bar{background:linear-gradient(180deg,rgba(22,16,14,.95),rgba(9,7,6,.97));border:1px solid rgba(0,0,0,.85);box-shadow:0 22px 40px -24px #000, inset 0 1px 0 rgba(255,255,255,.07)}
+  html[data-fb="1"] .mobile-bar button{border-radius:13px}
+  html[data-fb="1"] .mobile-bar button.on{background:linear-gradient(180deg,#FF7A66,#F0473A);color:#fff;box-shadow:0 12px 24px -14px rgba(255,91,74,.95)}
+  html[data-fb="1"] .mobile-bar button.on i{background:transparent;color:#fff}
+
+  /* Style 2 — Pastilles séparées */
+  html[data-fb="2"] .mobile-bar{background:transparent;border:0;box-shadow:none;padding:0;gap:7px;backdrop-filter:none}
+  html[data-fb="2"] .mobile-bar button{background:linear-gradient(180deg,rgba(24,18,16,.95),rgba(10,8,7,.96));border:1px solid rgba(0,0,0,.8);border-radius:16px;padding:9px 2px;color:#B5A9A1;box-shadow:0 16px 30px -18px #000, inset 0 1px 0 rgba(255,255,255,.06)}
+  html[data-fb="2"] .mobile-bar button.on{background:linear-gradient(180deg,#FF7A66,#F0473A);color:#fff;transform:translateY(-4px);box-shadow:0 20px 34px -16px rgba(255,91,74,.9)}
+  html[data-fb="2"] .mobile-bar button.on i{background:transparent;color:#fff}
+
+  /* Style 3 — Contour noir */
+  html[data-fb="3"] .mobile-bar{background:#0A0807;border:2px solid #000;border-radius:14px;padding:6px;gap:4px;backdrop-filter:none;box-shadow:0 10px 0 -2px rgba(0,0,0,.8), 0 26px 44px -26px #000}
+  html[data-fb="3"] .mobile-bar button{border-radius:10px;border:1px solid transparent;color:#9C9089}
+  html[data-fb="3"] .mobile-bar button.on{background:#F0473A;border-color:#000;color:#fff;box-shadow:0 6px 0 -1px rgba(0,0,0,.75)}
+  html[data-fb="3"] .mobile-bar button.on i{background:rgba(0,0,0,.3);color:#fff}
+}
+
+/* Bouton flottant « + » : un rendu par style, aussi visible sur ordinateur */
+html[data-fb="1"] .topbar .quick{box-shadow:0 14px 26px -18px rgba(0,0,0,.95);border-color:rgba(0,0,0,.7)}
+html[data-fb="2"] .topbar .quick{background:linear-gradient(180deg,#FF7A66,#F0473A);border-color:rgba(0,0,0,.75);color:#fff;box-shadow:0 16px 28px -14px rgba(255,91,74,.9)}
+html[data-fb="3"] .topbar .quick{background:#0A0807;border:2px solid #000;color:#fff;box-shadow:0 6px 0 -1px rgba(0,0,0,.75)}
+html[data-fb="2"] .topbar .quick svg,html[data-fb="3"] .topbar .quick svg{color:#fff}
+
+/* Fenêtre des actions rapides */
+html[data-fb="1"] .quick-menu{border-color:rgba(0,0,0,.8)}
+html[data-fb="2"] .quick-menu{border-color:rgba(0,0,0,.8);box-shadow:0 30px 60px -30px #000}
+html[data-fb="3"] .quick-menu{background:#0A0807;border:2px solid #000;border-radius:12px}
+html[data-fb="3"] .quick-menu button{border-radius:8px;border-color:rgba(255,255,255,.14)}
+
+/* Boutons principaux */
+html[data-fb="2"] .btn.primary{box-shadow:0 16px 30px -16px rgba(255,91,74,.95)}
+html[data-fb="3"] .btn.primary{border:2px solid #000;box-shadow:0 6px 0 -1px rgba(0,0,0,.75)}
+
+/* Sélecteur d'affichage */
+.fb-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fb-tile{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;cursor:pointer;text-align:left;background:linear-gradient(155deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);color:#E9E1DA}
+.fb-tile.on{border-color:rgba(255,91,74,.6);box-shadow:0 0 0 3px rgba(255,91,74,.18)}
+.fb-tile strong{font-size:13.5px;color:#F7F1EB}
+.fb-tile>span{font-size:11.5px;color:#9A8F88;line-height:1.45}
+.fb-prev{display:flex;gap:4px;align-items:flex-end;height:40px;padding:5px;border-radius:12px;background:rgba(8,6,6,.9);border:1px solid rgba(0,0,0,.7)}
+.fb-prev i{flex:1 1 0;height:26px;border-radius:7px;background:rgba(255,255,255,.12)}
+.fb-prev-1 i:nth-child(3){background:linear-gradient(180deg,#FF7A66,#F0473A)}
+.fb-prev-2{gap:6px;background:transparent;border:0;padding:0}
+.fb-prev-2 i{background:rgba(20,15,13,.95);border:1px solid rgba(0,0,0,.8);border-radius:12px}
+.fb-prev-2 i:nth-child(3){background:linear-gradient(180deg,#FF7A66,#F0473A);transform:translateY(-4px)}
+.fb-prev-3{border:2px solid #000;border-radius:10px;background:#0A0807}
+.fb-prev-3 i{border-radius:6px;background:rgba(255,255,255,.08)}
+.fb-prev-3 i:nth-child(3){background:#F0473A;box-shadow:0 4px 0 -1px rgba(0,0,0,.7)}
+@media (max-width:760px){.fb-picker{grid-template-columns:1fr}}

@@ -71,6 +71,8 @@ function pageStats() {
   const avgSignDays = signedQ.length ? Math.round(signedQ.reduce((a, q) => a + Math.max(0, (new Date(q.signed_at || q.updated_at) - new Date(q.sent_on)) / 86400000), 0) / signedQ.length) : null;
   const caOf = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
   const topClients = S.clients.map(c => ({ c: c, ca: caOf(c.id) })).filter(x => x.ca > 0).sort((a, b) => b.ca - a.ca).slice(0, 5);
+  const replied = S.quotes.filter(q => S.messages.some(m => m.quote_id === q.id && m.direction === 'in')).length;
+  const respRate = s.sent.length ? Math.round(replied / s.sent.length * 100) : 0;
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
@@ -97,6 +99,7 @@ function pageStats() {
       ${Object.keys(STATUS_LABEL).map(k => { const n = S.quotes.filter(q => q.status === k).length; return n ? `<tr><td>${STATUS_LABEL[k]}</td><td class="t-right strong">${n}</td></tr>` : ''; }).join('')}
     </tbody></table>
     <p class="small muted" style="margin:12px 0 0">Montant en attente de réponse : <strong>${eur(pendingAmount)}</strong> · ${pendingQuotes.length} devis</p>
+    <p class="small muted" style="margin:6px 0 0">Taux de réponse : <strong>${respRate} %</strong> · ${replied} devis sur ${s.sent.length} ont reçu une réponse</p>
     <p class="small muted" style="margin:6px 0 0">Délai moyen de signature : <strong>${avgSignDays === null ? '—' : avgSignDays + ' jour(s)'}</strong></p>
   </div>`;
 }

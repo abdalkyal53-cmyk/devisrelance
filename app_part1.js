@@ -53,7 +53,7 @@ function authScreen(mode) {
       <a href="index.html" class="brand" style="justify-content:center;margin-bottom:22px;display:flex"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(255,91,74,.55)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</a>
       <div class="card" style="padding:26px">
         <h2 style="margin-bottom:6px">${signup ? 'Créer votre compte' : 'Se connecter'}</h2>
-        <p class="small muted" style="margin:0 0 20px">${signup ? '14 jours offerts, sans carte bancaire.' : 'Heureux de vous revoir.'}</p>
+        <p class="small muted" style="margin:0 0 20px">${signup ? '3 jours offerts, sans carte bancaire.' : 'Heureux de vous revoir.'}</p>
         <form id="auth-form">
           ${signup ? `<div class="row2"><div class="field"><label>Prénom</label><input name="first_name" required placeholder="Karim"/></div><div class="field"><label>Nom</label><input name="last_name" required placeholder="Benali"/></div></div>
           <div class="field"><label>Entreprise</label><input name="company" required placeholder="Benali Rénovation"/></div>

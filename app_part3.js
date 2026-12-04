@@ -2,10 +2,12 @@
 /* ---------- Sequences ---------- */
 function pageSequences() {
   const vars = ['[Prénom]', '[Nom]', '[Entreprise]', '[Numéro]', '[Montant]', '[Date du devis]', '[Chantier]', '[Signature entreprise]'];
+  const up = (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() >= Date.now()).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at))).slice(0, 6);
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Relances automatiques</h1><p>Quatre messages, du J+2 au J+14. Modifiables à tout moment.</p></div>
     <button class="btn primary" onclick="stepModal()">＋ Ajouter une étape</button></div>
   <div class="kpi-note" style="margin-bottom:18px">Les relances s'arrêtent automatiquement dès qu'un devis est signé, refusé, expiré, ou dès que le client répond. Les envois respectent vos horaires (${S.settings?.send_from_hour ?? 9}h–${S.settings?.send_to_hour ?? 19}h${S.settings?.skip_weekend ? ', hors week-end' : ''}).</div>
+  ${up.length ? `<div class="panel" style="margin-bottom:16px"><div class="panel-head"><h2>Prochains envois</h2><span class="small muted">${up.length} à venir</span></div><div style="padding:6px 18px 14px">${up.map(x => { const q = S.quotes.find(y => y.id === x.quote_id); return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;flex-wrap:wrap"><span>${esc(q ? quoteClient(q) : 'Client')}${q ? ' · ' + esc(q.number) : ''}</span><span class="small muted">${dts(x.send_at)} · ${(x.channel || 'sms').toUpperCase()}</span></div>`; }).join('')}</div></div>` : ''}
   <div class="panel">
     <div class="panel-head"><h2>Séquence active</h2><span class="small muted">${S.steps.filter(s => s.active).length} étape(s) active(s)</span></div>
     ${S.steps.length ? S.steps.map(st => `

@@ -222,6 +222,8 @@ function pageQuotes() {
     }
     return String(b.created_at || b.sent_on || '').localeCompare(String(a.created_at || a.sent_on || ''));
   });
+  const totalSel = list.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
+  const pendingSel = list.filter(x => ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
   const countFor = k => S.quotes.filter(x => x.status !== 'archive').filter(x => k === 'tous' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : x.status === k).length;
   $('#view').innerHTML = `
@@ -248,7 +250,7 @@ function pageQuotes() {
         <td data-l="Relance">${last ? dts(last.created_at) : '<span class="muted">—</span>'}</td>
         <td data-l="Délai">${(() => { if (!x.sent_on || !['envoye','attente','relance_programmee'].includes(x.status)) return '<span class="muted">—</span>'; const d = Math.max(0, Math.floor((Date.now() - new Date(x.sent_on).getTime()) / 86400000)); return `<span class="tag ${d >= 14 ? 'refuse' : d >= 7 ? 'attente' : 'brouillon'}">${d} j</span>`; })()}</td>
         <td data-l="Statut">${tag(x.status)}</td></tr>`; }).join('')}
-    </tbody></table>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
+    </tbody></table><div class="q-sum"><span><strong>${list.length}</strong> devis affichés</span><span>Total : <strong>${eur2(totalSel)}</strong></span>${pendingSel ? `<span>En attente : <strong>${eur2(pendingSel)}</strong></span>` : ''}</div>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
   </div>`;
   $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
   const so = $('#quote-sort');

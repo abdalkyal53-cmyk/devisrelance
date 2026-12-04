@@ -69,6 +69,8 @@ function pageStats() {
   const pendingAmount = pendingQuotes.reduce((a, b) => a + Number(b.amount_cents || 0), 0);
   const signedQ = S.quotes.filter(q => q.status === 'signe' && q.sent_on && (q.signed_at || q.updated_at));
   const avgSignDays = signedQ.length ? Math.round(signedQ.reduce((a, q) => a + Math.max(0, (new Date(q.signed_at || q.updated_at) - new Date(q.sent_on)) / 86400000), 0) / signedQ.length) : null;
+  const caOf = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
+  const topClients = S.clients.map(c => ({ c: c, ca: caOf(c.id) })).filter(x => x.ca > 0).sort((a, b) => b.ca - a.ca).slice(0, 5);
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
@@ -88,6 +90,7 @@ function pageStats() {
         <span class="bar-lab">${m.lab}</span></div>`).join('')}
     </div>
   </div>
+  ${topClients.length ? `<div class="panel"><div class="panel-head"><h2>Meilleurs clients</h2><span class="small muted">CA signé</span></div><table><tbody>${topClients.map(x => `<tr onclick="clientDetail('${x.c.id}')" style="cursor:pointer"><td><span class="strong">${esc(((x.c.first_name || '') + ' ' + (x.c.last_name || '')).trim() || x.c.company || 'Client')}</span>${x.c.company && (x.c.first_name || x.c.last_name) ? ` <span class="small muted">${esc(x.c.company)}</span>` : ''}</td><td class="t-right strong" style="color:#16A34A">${eur2(x.ca)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <div class="panel">
     <div class="panel-head"><h2>Détail par statut</h2></div>
     <table><tbody>

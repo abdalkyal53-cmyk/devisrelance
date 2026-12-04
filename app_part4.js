@@ -158,7 +158,7 @@ function openQuote(id) {
       <div style="text-align:right"><div class="strong" style="font-size:20px">${eur2(q.amount_cents)}</div>${tag(q.status)}</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px">
-      <div><span class="muted">Envoyé le</span><br/>${q.sent_on ? dt(q.sent_on) : '—'}</div>
+      <div><span class="muted">Envoyé le</span><br/>${q.sent_on ? dt(q.sent_on) : '—'}${(() => { if (!q.sent_on || q.status === 'signe' || q.status === 'refuse') return ''; const d = Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000); if (d < 0) return ''; return ` · <span style="color:${d > 7 ? '#DC2626' : '#B45309'};font-weight:600">${d} j sans réponse</span>`; })()}</div>
       <div><span class="muted">Valable jusqu'au</span><br/>${q.valid_until ? dt(q.valid_until) : '—'}</div>
       <div><span class="muted">Téléphone</span><br/>${c.phone ? `<a href="tel:${String(c.phone).replace(/\s+/g, '')}">${esc(c.phone)}</a>` : '—'}</div>
       <div><span class="muted">E-mail</span><br/>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="muted">—</span>'}</div>

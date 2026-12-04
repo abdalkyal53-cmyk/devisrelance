@@ -212,10 +212,11 @@ function pageQuotes() {
   if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
+  const countFor = k => S.quotes.filter(x => x.status !== 'archive').filter(x => k === 'tous' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : x.status === k).length;
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   <div class="q-toolbar">
-    <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}${k === 'tous' ? ' · ' + S.quotes.filter(x => x.status !== 'archive').length : ''}</button>`).join('')}</div>
+    <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
   </div>
   <div class="panel">
@@ -238,12 +239,37 @@ function pageQuotes() {
 }
 
 /* ---------- Clients ---------- */
+function exportClientsCsv() {
+  const q = String(S.q || '').toLowerCase();
+  let list = S.clients || [];
+  if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
+  const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis']];
+  list.forEach(c => rows.push([
+    ((c.first_name || '') + ' ' + (c.last_name || '')).trim(),
+    c.company || '',
+    c.phone || '',
+    c.email || '',
+    (c.channel || '').toUpperCase(),
+    S.quotes.filter(x => x.client_id === c.id).length
+  ]));
+  const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'clients-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
 function pageClients() {
   const q = S.q.toLowerCase();
   let list = S.clients;
   if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)</p></div><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div>
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th></th></tr></thead><tbody>
       ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;

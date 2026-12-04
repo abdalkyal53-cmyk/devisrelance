@@ -1,5 +1,4 @@
-# DevisRelance
+# DevivRelance
 
-Site statique publie sur GitHub Pages.
-
-Dernier declenchement de build : 2026-12-03T21:07:09.289Z
+Site public : https://devivrelance-abdal5.vercel.app
+Build miroir : 2026-12-04 01:04 UTC

@@ -96,13 +96,17 @@ function pageStats() {
   </div>`;
 }
 
+/* ---------- Style des boutons flottants ---------- */
+function fbStyle() { try { return [1, 2, 3].includes(Number(localStorage.getItem('dr_fb'))) ? Number(localStorage.getItem('dr_fb')) : 1; } catch (e) { return 1; } }
+function applyFbStyle(n) { n = [1, 2, 3].includes(Number(n)) ? Number(n) : 1; try { localStorage.setItem('dr_fb', String(n)); } catch (e) { } document.documentElement.setAttribute('data-fb', String(n)); }
+
 /* ---------- Settings ---------- */
 function pageSettings(tab) {
   tab = tab || 'profil';
   const m = S.session.user.user_metadata || {};
   const co = S.company || {};
   const st = S.settings || {};
-  const tabs = [['profil', 'Profil'], ['entreprise', 'Entreprise'], ['connex', 'Connexions'], ['auto', 'Automatisations'], ['notif', 'Notifications'], ['integr', 'Intégrations']];
+  const tabs = [['profil', 'Profil'], ['entreprise', 'Entreprise'], ['connex', 'Connexions'], ['auto', 'Automatisations'], ['notif', 'Notifications'], ['affichage', 'Affichage'], ['integr', 'Intégrations']];
   const body = {
     profil: `<form id="f-profil"><div class="row2"><div class="field"><label>Prénom</label><input name="first_name" value="${esc(m.first_name || '')}"/></div><div class="field"><label>Nom</label><input name="last_name" value="${esc(m.last_name || '')}"/></div></div>
       <div class="field"><label>E-mail</label><input value="${esc(S.session.user.email)}" disabled/></div>
@@ -160,6 +164,15 @@ function pageSettings(tab) {
     notif: `<form id="f-notif">
       ${[['notify_email', 'Notifications par e-mail'], ['notify_reply', 'Réponses des clients'], ['notify_signed', 'Alertes de signature'], ['notify_failure', "Échecs d'envoi"]].map(([k, l]) => `<div class="field"><label><input type="checkbox" name="${k}" ${st[k] !== false ? 'checked' : ''}/> ${l}</label></div>`).join('')}
       <button class="btn primary">Enregistrer</button></form>`,
+    affichage: `<p class="small muted" style="margin:0 0 16px">Choisissez le style des boutons flottants : la barre du bas et le bouton « + ». Le choix est conservé sur cet appareil.</p>
+      <div class="fb-picker">
+        ${[[1, 'Pilule en verre', 'Une barre flottante en verre, l\'onglet actif passe en corail.'],
+           [2, 'Pastilles séparées', 'Chaque onglet devient une pastille flottante ; l\'actif se soulève.'],
+           [3, 'Contour noir', 'Barre noire nette au contour appuyé, onglet actif plein.']]
+          .map(([n, t, d]) => `<button type="button" class="fb-tile ${fbStyle() === n ? 'on' : ''}" data-fb="${n}">
+            <span class="fb-prev fb-prev-${n}"><i></i><i></i><i></i><i></i><i></i></span>
+            <strong>${t}</strong><span>${d}</span></button>`).join('')}
+      </div>`,
     integr: `<div class="panel" style="box-shadow:none;margin:0"><div class="panel-head"><h2>Fournisseur SMS — Twilio</h2><span class="tag ${'brouillon'}">À connecter</span></div>
       <div style="padding:16px 18px" class="small muted">Renseignez les variables d'environnement TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN et TWILIO_FROM_NUMBER sur le serveur. Aucun message n'est envoyé tant que ces clés ne sont pas en place.</div></div>
       <div class="panel" style="box-shadow:none;margin:16px 0"><div class="panel-head"><h2>WhatsApp Business Cloud API</h2><span class="tag brouillon">À connecter</span></div>
@@ -179,6 +192,7 @@ function pageSettings(tab) {
     </div>
   </div>`;
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => pageSettings(b.dataset.tab)));
+  $$('.fb-tile').forEach(b => b.addEventListener('click', () => { applyFbStyle(b.dataset.fb); pageSettings('affichage'); toast('Style de boutons appliqué.'); }));
   bindSettingsForms(tab);
 }
 

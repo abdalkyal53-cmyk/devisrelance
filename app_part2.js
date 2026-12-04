@@ -111,6 +111,7 @@ function pageDashboard() {
   const now = new Date();
   const monthKey = now.toISOString().slice(0, 7);
   const signedMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === monthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const avgSigned = s.signed.length ? Math.round(s.signed.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0) / s.signed.length) : 0;
   const dateLong = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const late = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000);
   const firstName = (S.session.user.user_metadata.first_name || '').trim();
@@ -135,6 +136,7 @@ function pageDashboard() {
     <div class="dh-side">
       <div class="dh-kpi"><span>Signé ce mois</span><strong>${eur(signedMonth)}</strong></div>
       <div class="dh-kpi"><span>Taux de conversion</span><strong>${s.conv} %</strong></div>
+      <div class="dh-kpi"><span>Panier moyen signé</span><strong>${eur(avgSigned)}</strong></div>
     </div>
   </section>
   ${late.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #DC2626"><span><strong>${late.length}</strong> devis ${late.length > 1 ? 'dépassent' : 'dépasse'} 7 jours sans réponse.</span><a class="btn sm" href="#/quotes" onclick="S.filter='retard'">Voir la liste</a></div>` : ''}

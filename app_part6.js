@@ -47,14 +47,14 @@ function drAdminRender(d) {
   const qs = d.quotes || [];
   const root = document.querySelector('#root');
   if (!root) return;
-  const ligneCo = (c) => `<tr>
+  const ligneCo = (c) => `<tr data-s="${esc(((c.name||'')+' '+(c.email||'')).toLowerCase())}">
       <td><strong>${esc(c.name || '—')}</strong><div class="small muted">${esc(c.email || '—')}</div></td>
       <td class="t-right">${c.quotes || 0}</td>
       <td class="t-right">${c.signed || 0}</td>
       <td class="t-right">${eur2(c.amount_cents || 0)}</td>
       <td class="t-right small muted">${dt(c.created_at)}</td>
     </tr>`;
-  const ligneQ = (q) => `<tr>
+  const ligneQ = (q) => `<tr data-s="${esc(((q.number||'')+' '+(q.company||'')+' '+(q.client||'')+' '+(q.phone||'')+' '+(q.title||'')).toLowerCase())}">
       <td><strong>${esc(q.number || '—')}</strong><div class="small muted">${esc(q.company || '—')}</div></td>
       <td>${esc(q.client || '—')}<div class="small muted">${esc(q.phone || '')}</div></td>
       <td>${esc(q.title || '—')}</td>
@@ -72,7 +72,7 @@ function drAdminRender(d) {
           <div style="font-size:12px;color:#94A3B8">DevisRelance · accès créateur</div></div>
         </div>
         <div style="display:flex;gap:8px">
-          <button class="btn" style="background:#1E293B;color:#E2E8F0;border-color:#334155" onclick="drAdminRefresh()">Actualiser</button>
+          <input id="adm-q" placeholder="Filtrer un compte, un e-mail, un devis…" oninput="drAdminFilter(this.value)" style="background:#0B1220;border:1px solid #334155;color:#E2E8F0;border-radius:10px;padding:8px 12px;font-size:13px;min-width:220px"/><button class="btn" style="background:#1E293B;color:#E2E8F0;border-color:#334155" onclick="drAdminRefresh()">Actualiser</button>
           <button class="btn" style="background:#1E293B;color:#E2E8F0;border-color:#334155" onclick="drAdminLogout()">Quitter</button>
         </div>
       </div>
@@ -399,3 +399,11 @@ document.addEventListener('keydown', function (e) {
   var root = document.getElementById('modal-root');
   if (root && root.innerHTML.trim()) { closeModal(); }
 });
+
+function drAdminFilter(v){
+  const q=(v||'').trim().toLowerCase();
+  document.querySelectorAll('#root table tbody tr').forEach(function(tr){
+    const s=(tr.getAttribute('data-s')||'').toLowerCase();
+    tr.style.display=(!q||s.indexOf(q)>=0)?'':'none';
+  });
+}

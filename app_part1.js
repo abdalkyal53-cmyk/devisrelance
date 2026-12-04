@@ -3,6 +3,8 @@ const SB_URL = 'https://tfncbzasnjkmslfykzyj.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmbmNiemFzbmprbXNsZnlrenlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTY4NzcsImV4cCI6MjExMTc3Mjg3N30.SeILC-pwmxXtNqVRS31idmtp0Ed9ujfik17EIFer-Os';
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
+try { document.documentElement.setAttribute('data-fb', localStorage.getItem('dr_fb') || '1'); } catch (e) { }
+
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

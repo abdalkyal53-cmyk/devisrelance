@@ -114,6 +114,12 @@ function pageDashboard() {
   const dateLong = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const late = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000);
   const firstName = (S.session.user.user_metadata.first_name || '').trim();
+  const wkStart = new Date(); wkStart.setHours(0, 0, 0, 0); wkStart.setDate(wkStart.getDate() - 6);
+  const wk = (d) => d ? new Date(d).getTime() >= wkStart.getTime() : false;
+  const wkRel = S.messages.filter(m => m.direction === 'out' && wk(m.created_at)).length;
+  const wkRep = S.messages.filter(m => m.direction === 'in' && wk(m.created_at)).length;
+  const wkSigned = S.quotes.filter(q => q.status === 'signe' && wk(q.signed_at || q.updated_at));
+  const wkAmt = wkSigned.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
   $('#view').innerHTML = `
   <section class="dash-hero">
     <div class="dh-main">
@@ -167,6 +173,15 @@ function pageDashboard() {
       </div>
     </div>
     <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Cette semaine</h2><span class="small muted">7 derniers jours</span></div>
+        <table><tbody>
+          <tr><td>Relances envoyées</td><td class="t-right strong">${wkRel}</td></tr>
+          <tr><td>Réponses reçues</td><td class="t-right strong">${wkRep}</td></tr>
+          <tr><td>Devis signés</td><td class="t-right strong">${wkSigned.length}</td></tr>
+          <tr><td>Montant signé</td><td class="t-right strong" style="color:#16A34A">${eur(wkAmt)}</td></tr>
+        </tbody></table>
+      </div>
       <div class="panel">
         <div class="panel-head"><h2>Activité récente</h2></div>
         ${S.activities.length ? `<ul class="timeline">${S.activities.slice(0, 8).map(a => `<li><span class="tl-dot"></span><div><div style="font-weight:500">${esc(a.label)}</div><div class="small muted">${dts(a.created_at)}</div></div></li>`).join('')}</ul>` : `<div class="empty"><p>Les envois, réponses et signatures apparaîtront ici.</p></div>`}

@@ -101,6 +101,28 @@ function fbStyle() { try { return [1, 2, 3].includes(Number(localStorage.getItem
 function applyFbStyle(n) { n = [1, 2, 3].includes(Number(n)) ? Number(n) : 1; try { localStorage.setItem('dr_fb', String(n)); } catch (e) { } document.documentElement.setAttribute('data-fb', String(n)); }
 
 /* ---------- Settings ---------- */
+function exportBackupJson() {
+  const data = {
+    app: 'DevisRelance',
+    exported_at: new Date().toISOString(),
+    company: S.company || null,
+    settings: S.settings || null,
+    clients: S.clients || [],
+    quotes: S.quotes || [],
+    steps: S.steps || [],
+    messages: S.messages || []
+  };
+  try {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'devisrelance-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast('Sauvegarde téléchargée.');
+  } catch (e) { toast('Sauvegarde impossible sur cet appareil.', true); }
+}
+
 function pageSettings(tab) {
   tab = tab || 'profil';
   const m = S.session.user.user_metadata || {};
@@ -187,8 +209,8 @@ function pageSettings(tab) {
   <div class="panel"><div style="padding:20px">${body}</div></div>
   <div class="panel" style="margin-top:16px"><div class="panel-head"><h2>Compte</h2></div>
     <div style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div class="small muted">Connecté en tant que ${esc(S.session.user.email || '')}</div>
-      <button class="btn danger" onclick="drLogoutNow()">Se déconnecter</button>
+      <div class="small muted">Connecté en tant que ${esc(S.session.user.email || '')}<br/><span style="font-size:12px">Sauvegarde : un fichier JSON avec l'entreprise, les clients, les devis et les relances.</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportBackupJson()">Télécharger ma sauvegarde</button><button class="btn danger" onclick="drLogoutNow()">Se déconnecter</button></div>
     </div>
   </div>`;
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => pageSettings(b.dataset.tab)));

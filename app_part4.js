@@ -173,7 +173,8 @@ function openQuote(id) {
         <button class="btn" onclick="drShareQuote('${id}','mail')">E-mail</button>
         <button class="btn" onclick="drPrintQuote('${id}')">Aperçu du devis</button>
         <button class="btn" onclick="stopQuote('${id}')">Arrêter les relances</button>
-        ${q.status !== 'signe' ? `<button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}
+        ${q.status !== 'signe' ? `<button class="btn" onclick="markRefused('${id}')">Marquer comme refusé</button>
+        <button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}
         <button class="btn primary" onclick="sendNow('${id}')">Relancer maintenant</button>`);
 }
 

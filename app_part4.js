@@ -40,13 +40,13 @@ function modal(title, body, foot) {
 }
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
-function quoteModal(id) {
+function quoteModal(id, presetClientId) {
   const q = id ? S.quotes.find(x => x.id === id) : null;
   const num = q ? q.number : 'D-' + String(1000 + S.quotes.length + 1);
   modal(q ? 'Modifier le devis' : 'Nouveau devis', `
     <form id="f-quote">
       <div class="row2">
-        <div class="field"><label>Client</label><select name="client_id" required>${S.clients.map(c => `<option value="${c.id}" ${q && q.client_id === c.id ? 'selected' : ''}>${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}${c.company ? ' — ' + esc(c.company) : ''}</option>`).join('')}</select>
+        <div class="field"><label>Client</label><select name="client_id" required>${S.clients.map(c => `<option value="${c.id}" ${(q && q.client_id === c.id) || (!q && presetClientId === c.id) ? 'selected' : ''}>${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}${c.company ? ' — ' + esc(c.company) : ''}</option>`).join('')}</select>
           ${S.clients.length ? '' : '<div class="small" style="color:#B45309;margin-top:4px">Aucun client : créez-en un d\'abord.</div>'}</div>
         <div class="field"><label>Numéro du devis</label><input name="number" value="${esc(num)}" required/></div>
       </div>
@@ -143,7 +143,8 @@ function clientDetail(id) {
     ${msgs.length ? msgs.slice(0, 5).map(m => `<div class="small" style="padding:8px 0;border-bottom:1px solid #F1F5F9"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)}<br/><span class="muted">${esc((m.body || '').slice(0, 120))}</span></div>`).join('') : '<p class="small muted">Aucun message.</p>'}
     `, `<button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
         <button class="btn" onclick="toggleBlock('${id}')">${c.blocked ? 'Débloquer' : 'Ne plus contacter'}</button>
-        <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>`);
+        <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>
+        <button class="btn primary" onclick="quoteModal(null,'${id}')">Nouveau devis</button>`);
 }
 
 function openQuote(id) {

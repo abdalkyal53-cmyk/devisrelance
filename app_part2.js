@@ -211,6 +211,17 @@ function pageQuotes() {
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  const sk = S.sort || 'recent';
+  list = list.slice().sort((a, b) => {
+    if (sk === 'montant') return (Number(b.amount_cents) || 0) - (Number(a.amount_cents) || 0);
+    if (sk === 'client') return quoteClient(a).localeCompare(quoteClient(b), 'fr');
+    if (sk === 'delai') {
+      const ta = a.sent_on ? new Date(a.sent_on).getTime() : Number.MAX_SAFE_INTEGER;
+      const tb = b.sent_on ? new Date(b.sent_on).getTime() : Number.MAX_SAFE_INTEGER;
+      return ta - tb;
+    }
+    return String(b.created_at || b.sent_on || '').localeCompare(String(a.created_at || a.sent_on || ''));
+  });
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
   const countFor = k => S.quotes.filter(x => x.status !== 'archive').filter(x => k === 'tous' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : x.status === k).length;
   $('#view').innerHTML = `
@@ -218,6 +229,12 @@ function pageQuotes() {
   <div class="q-toolbar">
     <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
+    <select class="q-sort" id="quote-sort" aria-label="Trier les devis">
+      <option value="recent"${(S.sort || 'recent') === 'recent' ? ' selected' : ''}>Plus récents</option>
+      <option value="delai"${S.sort === 'delai' ? ' selected' : ''}>À relancer en premier</option>
+      <option value="montant"${S.sort === 'montant' ? ' selected' : ''}>Montant décroissant</option>
+      <option value="client"${S.sort === 'client' ? ' selected' : ''}>Nom du client</option>
+    </select>
   </div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Délai</th><th>Statut</th></tr></thead><tbody>
@@ -234,6 +251,8 @@ function pageQuotes() {
     </tbody></table>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
   </div>`;
   $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+  const so = $('#quote-sort');
+  if (so) so.addEventListener('change', () => { S.sort = so.value; try { localStorage.setItem('dr_sort', so.value); } catch (e) { } renderPage(); });
   const qs = $('#quote-search');
   if (qs) qs.addEventListener('input', () => { S.q = qs.value; const v = S.q; renderPage(); const el = $('#quote-search'); if (el) { el.focus(); el.value = v; } });
 }

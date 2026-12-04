@@ -22,6 +22,7 @@ function pageSequences() {
           <div class="small muted" style="line-height:1.5">${esc(st.template)}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm" onclick="drPreviewStep('${st.id}')">Aperçu</button>
           <button class="btn sm" onclick="stepModal('${st.id}')">Modifier</button>
           <button class="btn sm" onclick="toggleStep('${st.id}')">${st.active ? 'Désactiver' : 'Activer'}</button>
           <button class="btn sm danger" onclick="removeStep('${st.id}')">Supprimer</button>
@@ -32,6 +33,16 @@ function pageSequences() {
     <div class="panel-head"><h2>Variables disponibles</h2></div>
     <div style="padding:16px 18px;display:flex;gap:8px;flex-wrap:wrap">${vars.map(v => `<span class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('${v}')">${v}</span>`).join('')}</div>
   </div>`;
+}
+
+function drPreviewStep(id) {
+  const st = S.steps.find(x => x.id === id);
+  if (!st) return;
+  const q = S.quotes.filter(x => ['envoye', 'attente', 'relance_programmee', 'interesse'].includes(x.status))[0] || S.quotes[0];
+  if (!q) return toast('Ajoutez un devis pour afficher un aperçu.', true);
+  const c = S.clients.find(x => x.id === q.client_id) || {};
+  const txt = fillTemplate(st.template, q, c, S.company || {});
+  modal('Aperçu de la relance J+' + st.delay_days, `<div class="small muted" style="margin-bottom:10px">Exemple avec le devis ${esc(q.number)} — ${esc(quoteClient(q))}</div><div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:13.5px;line-height:1.6">${esc(txt)}</div>`, `<button class="btn primary" onclick="closeModal()">Fermer</button>`);
 }
 
 /* ---------- Messages ---------- */

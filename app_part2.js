@@ -265,14 +265,15 @@ function exportClientsCsv() {
   let list = S.clients || [];
   if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis']];
+  const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis', 'CA signé (EUR)']];
   list.forEach(c => rows.push([
     ((c.first_name || '') + ' ' + (c.last_name || '')).trim(),
     c.company || '',
     c.phone || '',
     c.email || '',
     (c.channel || '').toUpperCase(),
-    S.quotes.filter(x => x.client_id === c.id).length
+    S.quotes.filter(x => x.client_id === c.id).length,
+    (S.quotes.filter(x => x.client_id === c.id && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0) / 100).toFixed(2).replace('.', ',')
   ]));
   const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -287,12 +288,14 @@ function exportClientsCsv() {
 
 function pageClients() {
   const q = S.q.toLowerCase();
+  const caSigne = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
+  const caTotal = S.clients.reduce((a, c) => a + caSigne(c.id), 0);
   let list = S.clients;
   if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
   <div class="panel">
-    ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th></th></tr></thead><tbody>
+    ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th>CA signé</th><th></th></tr></thead><tbody>
       ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;
         return `<tr onclick="clientDetail('${c.id}')">
         <td data-l="Nom"><span class="strong">${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}</span>${c.blocked ? ' <span class="tag refuse">Bloqué</span>' : ''}</td>
@@ -301,6 +304,7 @@ function pageClients() {
         <td data-l="E-mail">${esc(c.email || '—')}</td>
         <td data-l="Canal"><span class="tag interesse">${c.channel.toUpperCase()}</span></td>
         <td data-l="Devis">${n}</td>
+        <td data-l="CA signé">${caSigne(c.id) ? `<span class="strong" style="color:#16A34A">${eur2(caSigne(c.id))}</span>` : '<span class="muted">—</span>'}</td>
         <td class="t-right"><button class="btn sm" onclick="event.stopPropagation();clientModal('${c.id}')">Modifier</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun client</h3><p>Ajoutez un client pour pouvoir lui envoyer un devis et le relancer.</p><button class="btn primary" style="margin-top:14px" onclick="clientModal()">Ajouter un client</button></div>`}
   </div>`;

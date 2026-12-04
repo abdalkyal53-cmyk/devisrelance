@@ -310,6 +310,8 @@ function pageClients() {
   const q = S.q.toLowerCase();
   const caSigne = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
   const caTotal = S.clients.reduce((a, c) => a + caSigne(c.id), 0);
+  const caAttente = cid => S.quotes.filter(x => x.client_id === cid && ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((a, x) => a + Number(x.amount_cents || 0), 0);
+  const attenteTotal = S.clients.reduce((a, c) => a + caAttente(c.id), 0);
   const clast = cid => { const ds = S.quotes.filter(x => x.client_id === cid && x.sent_on).map(x => x.sent_on).sort(); return ds.length ? ds[ds.length - 1] : ''; };
   let csort = 'nom'; try { csort = localStorage.getItem('dr_csort') || 'nom'; } catch (e) { }
   let list = S.clients;
@@ -320,9 +322,9 @@ function pageClients() {
     return (((a.last_name || '') + ' ' + (a.first_name || '') + ' ' + (a.company || '')).trim()).localeCompare((((b.last_name || '') + ' ' + (b.first_name || '') + ' ' + (b.company || '')).trim()), 'fr');
   });
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}${attenteTotal ? ` · ${eur2(attenteTotal)} en attente de réponse` : ''}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
   <div class="panel">
-    ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th>Dernier devis</th><th>CA signé</th><th></th></tr></thead><tbody>
+    ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th>Dernier devis</th><th>CA signé</th><th>En attente</th><th></th></tr></thead><tbody>
       ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;
         return `<tr onclick="clientDetail('${c.id}')">
         <td data-l="Nom"><span class="strong">${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}</span>${c.blocked ? ' <span class="tag refuse">Bloqué</span>' : ''}</td>
@@ -333,6 +335,7 @@ function pageClients() {
         <td data-l="Devis">${n}</td>
         <td data-l="Dernier devis">${(() => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); return ds.length ? dt(ds[ds.length - 1]) : '<span class="muted">—</span>'; })()}</td>
         <td data-l="CA signé">${caSigne(c.id) ? `<span class="strong" style="color:#16A34A">${eur2(caSigne(c.id))}</span>` : '<span class="muted">—</span>'}</td>
+        <td data-l="En attente">${caAttente(c.id) ? `<span class="strong" style="color:#B45309">${eur2(caAttente(c.id))}</span>` : '<span class="muted">—</span>'}</td>
         <td class="t-right"><button class="btn sm" onclick="event.stopPropagation();clientModal('${c.id}')">Modifier</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun client</h3><p>Ajoutez un client pour pouvoir lui envoyer un devis et le relancer.</p><button class="btn primary" style="margin-top:14px" onclick="clientModal()">Ajouter un client</button></div>`}
   </div>`;

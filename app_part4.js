@@ -162,6 +162,7 @@ function openQuote(id) {
       <div><span class="muted">Valable jusqu'au</span><br/>${q.valid_until ? dt(q.valid_until) : '—'}</div>
       <div><span class="muted">Téléphone</span><br/>${c.phone ? `<a href="tel:${String(c.phone).replace(/\s+/g, '')}">${esc(c.phone)}</a>` : '—'}</div>
       <div><span class="muted">E-mail</span><br/>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="muted">—</span>'}</div>
+      ${q.status === 'signe' ? `<div><span class="muted">Signé le</span><br/>${q.signed_at ? dt(q.signed_at) : dt(q.updated_at)}</div>` : ''}
       <div><span class="muted">Prochaine relance</span><br/>${next ? dts(next.send_at) + ' · ' + next.channel.toUpperCase() : '—'}</div>
     </div>
     ${(() => { const notes = (S.activities || []).filter(a => a.type === 'note' && (a.client_id === q.client_id || a.quote_id === q.id)).slice(0, 3); const cn = c.notes ? `<div class="small" style="margin-top:6px"><strong>Fiche client :</strong> ${esc(c.notes)}</div>` : ''; return (notes.length || cn) ? `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;margin-bottom:14px"><div class="small strong" style="margin-bottom:4px">Notes internes</div>${cn}${notes.map(n => `<div class="small muted" style="margin-top:4px">• ${esc(n.label)} <span style="opacity:.7">· ${dts(n.created_at)}</span></div>`).join('')}</div>` : ''; })()}

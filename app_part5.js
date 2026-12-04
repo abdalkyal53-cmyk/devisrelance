@@ -40,6 +40,25 @@ async function stopQuote(id) {
   toast('Relances arrêtées.'); closeModal(); await loadContext(); renderPage();
 }
 
+async function archiveQuote(id) {
+  if (!confirm("Archiver ce devis ? Il sortira de la liste principale, l'historique est conservé.")) return;
+  const { error } = await sb.from('dr_quotes').update({ status: 'archive' }).eq('id', id);
+  if (error) return toast(error.message, true);
+  const r = await sb.rpc('dr_stop_quote', { p_quote: id, p_reason: 'archive' });
+  if (r.error) toast('Devis archivé. Vérifiez les relances : ' + r.error.message, true);
+  else toast('Devis archivé.');
+  closeModal(); await loadContext(); renderPage();
+}
+
+async function restoreQuote(id) {
+  const q = S.quotes.find(x => x.id === id);
+  const st = q && q.sent_on ? 'envoye' : 'brouillon';
+  const { error } = await sb.from('dr_quotes').update({ status: st }).eq('id', id);
+  if (error) return toast(error.message, true);
+  toast('Devis restauré.');
+  closeModal(); await loadContext(); renderPage();
+}
+
 async function deleteQuote(id) {
   if (!confirm('Supprimer définitivement ce devis et son historique ?')) return;
   const { error } = await sb.from('dr_quotes').delete().eq('id', id);

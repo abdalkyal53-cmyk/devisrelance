@@ -74,6 +74,8 @@ function pageStats() {
   const replied = S.quotes.filter(q => S.messages.some(m => m.quote_id === q.id && m.direction === 'in')).length;
   const respRate = s.sent.length ? Math.round(replied / s.sent.length * 100) : 0;
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
+  const byChan = ['sms', 'whatsapp'].map(ch => ({ ch: ch, out: S.messages.filter(m => m.direction === 'out' && m.channel === ch).length, inb: S.messages.filter(m => m.direction === 'in' && m.channel === ch).length }));
+  const chanTotal = byChan.reduce((a, b) => a + b.out, 0);
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
   <div class="kpi-note" style="margin-bottom:18px">Votre abonnement DevisRelance vous a permis de suivre <strong>${eur(followed)}</strong> de devis et de récupérer <strong>${eur(s.recovered)}</strong> de chantiers signés après relance. L'attribution retenue est stricte : seuls les devis signés ayant reçu au moins une relance envoyée sont comptés comme récupérés.</div>
@@ -92,6 +94,7 @@ function pageStats() {
         <span class="bar-lab">${m.lab}</span></div>`).join('')}
     </div>
   </div>
+  ${chanTotal ? `<div class="panel"><div class="panel-head"><h2>Relances par canal</h2><span class="small muted">${chanTotal} relance(s) envoyée(s)</span></div><table><tbody>${byChan.map(x => `<tr><td><span class="tag ${x.ch === 'sms' ? 'attente' : 'interesse'}">${x.ch === 'sms' ? 'SMS' : 'WhatsApp'}</span></td><td class="t-right strong">${x.out}</td><td class="t-right small muted">${x.inb} réponse(s)</td><td style="width:36%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(x.out / chanTotal * 100)}%;background:${x.ch === 'sms' ? '#3B82F6' : '#16A34A'}"></div></div></td></tr>`).join('')}</tbody></table><p class="small muted" style="margin:12px 0 0">Part des relances envoyées par canal, sur tout l'historique. Les réponses reçues sont celles enregistrées pour le même canal.</p></div>` : ''}
   ${topClients.length ? `<div class="panel"><div class="panel-head"><h2>Meilleurs clients</h2><span class="small muted">CA signé</span></div><table><tbody>${topClients.map(x => `<tr onclick="clientDetail('${x.c.id}')" style="cursor:pointer"><td><span class="strong">${esc(((x.c.first_name || '') + ' ' + (x.c.last_name || '')).trim() || x.c.company || 'Client')}</span>${x.c.company && (x.c.first_name || x.c.last_name) ? ` <span class="small muted">${esc(x.c.company)}</span>` : ''}</td><td class="t-right strong" style="color:#16A34A">${eur2(x.ca)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <div class="panel">
     <div class="panel-head"><h2>Détail par statut</h2></div>

@@ -116,6 +116,36 @@ async function billing(action) {
 function billingCheckout() { billing('checkout'); }
 function billingPortal() { billing('portal'); }
 
+async function drDuplicateQuote(id) {
+  const q = S.quotes.find(function (x) { return x.id === id; });
+  if (!q) return;
+  const base = String(q.number || 'D-1000').replace(/\s+bis(\s+\d+)?$/i, '').trim() || 'D-1000';
+  const taken = {};
+  S.quotes.forEach(function (x) { taken[String(x.number || '').toLowerCase()] = 1; });
+  let num = base + ' bis';
+  let n = 1;
+  while (taken[num.toLowerCase()] && n < 60) { n++; num = base + ' bis ' + n; }
+  const payload = {
+    company_id: S.company.id,
+    client_id: q.client_id,
+    number: num,
+    title: q.title,
+    description: q.description,
+    amount_cents: q.amount_cents,
+    sent_on: null,
+    valid_until: addDays(30),
+    pdf_url: q.pdf_url,
+    status: 'brouillon'
+  };
+  const res = await sb.from('dr_quotes').insert(payload).select().single();
+  if (res.error) return toast(res.error.message, true);
+  toast('Devis dupliqué en brouillon : ' + num + '.');
+  closeModal();
+  await loadContext();
+  renderPage();
+  if (res.data && res.data.id) openQuote(res.data.id);
+}
+
 /* ---------- Boot ---------- */
 async function boot() {
   if (typeof drAdminBoot === 'function' && drAdminBoot()) return;

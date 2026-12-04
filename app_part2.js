@@ -206,7 +206,7 @@ function exportQuotesCsv() {
 
 function pageQuotes() {
   const q = S.q.toLowerCase();
-  let list = S.quotes.filter(x => x.status !== 'archive');
+  let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : x.status === S.filter);
@@ -224,8 +224,8 @@ function pageQuotes() {
   });
   const totalSel = list.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
   const pendingSel = list.filter(x => ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
-  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']];
-  const countFor = k => S.quotes.filter(x => x.status !== 'archive').filter(x => k === 'tous' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : x.status === k).length;
+  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
+  const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : x.status === k).length;
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   <div class="q-toolbar">

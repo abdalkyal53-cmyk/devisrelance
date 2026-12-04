@@ -112,6 +112,7 @@ function pageDashboard() {
   const monthKey = now.toISOString().slice(0, 7);
   const signedMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === monthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
   const dateLong = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const late = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000);
   const firstName = (S.session.user.user_metadata.first_name || '').trim();
   $('#view').innerHTML = `
   <section class="dash-hero">
@@ -130,6 +131,7 @@ function pageDashboard() {
       <div class="dh-kpi"><span>Taux de conversion</span><strong>${s.conv} %</strong></div>
     </div>
   </section>
+  ${late.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #DC2626"><span><strong>${late.length}</strong> devis ${late.length > 1 ? 'dépassent' : 'dépasse'} 7 jours sans réponse.</span><a class="btn sm" href="#/quotes" onclick="S.filter='retard'">Voir la liste</a></div>` : ''}
   <div class="stats">
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.chart}</span> En attente</div><div class="val">${eur(s.sentAmount)}</div><span class="trend" style="color:#B45309">${s.pending.length} devis à suivre</span></div>

@@ -291,11 +291,11 @@ function pageQuotes() {
 
 /* ---------- Clients ---------- */
 function exportClientsCsv() {
-  const q = String(S.q || '').toLowerCase();
+  const q = String(S.cq || '').toLowerCase();
   let list = S.clients || [];
   if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis', 'Dernier devis', 'CA signé (EUR)']];
+  const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis', 'Devis signés', 'Dernier devis', 'CA signé (EUR)', 'En attente (EUR)']];
   list.forEach(c => rows.push([
     ((c.first_name || '') + ' ' + (c.last_name || '')).trim(),
     c.company || '',
@@ -303,8 +303,10 @@ function exportClientsCsv() {
     c.email || '',
     (c.channel || '').toUpperCase(),
     S.quotes.filter(x => x.client_id === c.id).length,
+    S.quotes.filter(x => x.client_id === c.id && x.status === 'signe').length,
     (() => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); return ds.length ? dt(ds[ds.length - 1]) : ''; })(),
-    (S.quotes.filter(x => x.client_id === c.id && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0) / 100).toFixed(2).replace('.', ',')
+    (S.quotes.filter(x => x.client_id === c.id && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0) / 100).toFixed(2).replace('.', ','),
+    (S.quotes.filter(x => x.client_id === c.id && ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((a, x) => a + Number(x.amount_cents || 0), 0) / 100).toFixed(2).replace('.', ',')
   ]));
   const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

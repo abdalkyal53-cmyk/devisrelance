@@ -200,19 +200,23 @@ function pageDashboard() {
 function exportQuotesCsv() {
   const q = String(S.q || '').toLowerCase();
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
-  let list = S.quotes.filter(x => x.status !== 'archive');
-  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'sansrelance' ? (attente(x) && !nextScheduled(x.id)) : x.status === S.filter);
+  const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
+  const sansRelance = x => attente(x) && !nextScheduled(x.id);
+  let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
+  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Statut']];
-  list.forEach(x => rows.push([
+  const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Dernière relance', 'Prochaine relance', 'Statut']];
+  list.forEach(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; const nxt = nextScheduled(x.id); rows.push([
     quoteClient(x),
     x.number || '',
     x.title || '',
     ((Number(x.amount_cents) || 0) / 100).toFixed(2).replace('.', ','),
     x.sent_on ? dt(x.sent_on) : '',
+    last ? dts(last.created_at) : '',
+    nxt ? dts(nxt.send_at) + ' (' + String(nxt.channel || '').toUpperCase() + ')' : '',
     x.status || ''
-  ]));
+  ]); });
   const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');

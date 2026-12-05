@@ -100,6 +100,18 @@ function exportMessagesCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
+function drCopyMsg(id) {
+  const m = (S.messages || []).find(x => x.id === id);
+  if (!m) return;
+  const txt = String(m.body || '');
+  if (!txt) return toast('Message vide.', true);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast('Message copié.')).catch(() => toast('Copie impossible.', true));
+  } else {
+    toast('Copie non disponible sur ce navigateur.', true);
+  }
+}
+
 function pageMessages() {
   const q = S.q.toLowerCase();
   let list = S.messages;
@@ -113,14 +125,14 @@ function pageMessages() {
   <div class="q-search">${I.search}<input id="msg-search" placeholder="Rechercher un message, un numéro, un client" value="${esc(S.q || '')}"/></div>
   </div>
   <div class="panel">
-    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>Numéro</th><th>Canal</th><th>Message</th><th>Date</th><th>Statut</th></tr></thead><tbody>
+    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>Numéro</th><th>Canal</th><th>Message</th><th>Date</th><th>Statut</th><th></th></tr></thead><tbody>
       ${list.map(m => { const c = S.clients.find(x => x.id === m.client_id); const hasQ = m.quote_id && S.quotes.some(x => x.id === m.quote_id); return `<tr style="cursor:pointer" title="${hasQ ? 'Ouvrir le devis' : 'Ouvrir la fiche client'}" onclick="${hasQ ? `openQuote('${m.quote_id}')` : (m.client_id ? `clientDetail('${m.client_id}')` : '')}">
         <td data-l="Client"><span class="strong">${esc(c ? ((c.first_name || '') + ' ' + (c.last_name || '')).trim() : '—')}</span></td>
         <td data-l="Numéro">${esc(m.to_number || (c && c.phone) || '—')}</td>
         <td data-l="Canal"><span class="tag ${m.channel === 'sms' ? 'attente' : 'interesse'}">${m.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span></td>
         <td data-l="Message" style="max-width:420px">${esc((m.body || '').slice(0, 90))}${(m.body || '').length > 90 ? '…' : ''}</td>
         <td data-l="Date">${dts(m.created_at)}</td>
-        <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td></tr>`; }).join('')}
+        <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td><td data-l="" class="t-right"><button class="btn sm" onclick="event.stopPropagation();drCopyMsg('${m.id}')">Copier</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun message</h3><p>Les SMS et WhatsApp envoyés apparaîtront ici, avec leur statut réel fourni par le prestataire.</p></div>`}
   </div>`;
   $('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));

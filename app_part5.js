@@ -175,6 +175,22 @@ async function drDuplicateQuote(id) {
   if (res.data && res.data.id) openQuote(res.data.id);
 }
 
+async function drStartQuote(id) {
+  const q = S.quotes.find(function (x) { return x.id === id; });
+  if (!q) return;
+  if (!confirm("Démarrer les relances de ce devis ? La date d'envoi sera fixée à aujourd'hui et les 4 relances programmées.")) return;
+  const deja = nextScheduled(id);
+  const payload = { status: 'envoye' };
+  if (!q.sent_on) payload.sent_on = today();
+  const res = await sb.from('dr_quotes').update(payload).eq('id', id);
+  if (res.error) return toast(res.error.message, true);
+  if (deja) { toast('Devis marqué envoyé, relances déjà programmées.'); closeModal(); await loadContext(); renderPage(); return; }
+  const r = await sb.rpc('dr_schedule_quote', { p_quote: id });
+  if (r.error) toast('Devis envoyé, mais relances non programmées : ' + r.error.message, true);
+  else toast('Devis envoyé, relances programmées.');
+  closeModal(); await loadContext(); renderPage();
+}
+
 /* ---------- Boot ---------- */
 async function boot() {
   if (typeof drAdminBoot === 'function' && drAdminBoot()) return;

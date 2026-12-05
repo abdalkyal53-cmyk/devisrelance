@@ -349,7 +349,7 @@ function pageClients() {
         <td data-l="Dernier devis">${(() => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); return ds.length ? dt(ds[ds.length - 1]) : '<span class="muted">—</span>'; })()}</td>
         <td data-l="CA signé">${caSigne(c.id) ? `<span class="strong" style="color:#16A34A">${eur2(caSigne(c.id))}</span>` : '<span class="muted">—</span>'}</td>
         <td data-l="En attente">${caAttente(c.id) ? `<span class="strong" style="color:#B45309">${eur2(caAttente(c.id))}</span>` : '<span class="muted">—</span>'}</td>
-        <td class="t-right"><button class="btn sm" onclick="event.stopPropagation();clientModal('${c.id}')">Modifier</button></td></tr>`; }).join('')}
+        <td class="t-right" style="white-space:nowrap"><button class="btn sm" title="Créer un devis pour ce client" onclick="event.stopPropagation();quoteModal(null,'${c.id}')">＋ Devis</button> <button class="btn sm" onclick="event.stopPropagation();clientModal('${c.id}')">Modifier</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun client</h3><p>Ajoutez un client pour pouvoir lui envoyer un devis et le relancer.</p><button class="btn primary" style="margin-top:14px" onclick="clientModal()">Ajouter un client</button></div>`}
   </div>`;
   const cq = $('#client-search');

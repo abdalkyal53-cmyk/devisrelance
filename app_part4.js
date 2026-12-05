@@ -40,9 +40,23 @@ function modal(title, body, foot) {
 }
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
+function drQuoteNumberTaken(num, exceptId) {
+  const n = String(num || '').trim().toLowerCase();
+  if (!n) return false;
+  return S.quotes.some(x => x.id !== exceptId && String(x.number || '').trim().toLowerCase() === n);
+}
+
+function drNextQuoteNumber() {
+  let i = 1000 + S.quotes.length + 1;
+  let num = 'D-' + i;
+  let guard = 0;
+  while (drQuoteNumberTaken(num) && guard < 900) { i++; num = 'D-' + i; guard++; }
+  return num;
+}
+
 function quoteModal(id, presetClientId) {
   const q = id ? S.quotes.find(x => x.id === id) : null;
-  const num = q ? q.number : 'D-' + String(1000 + S.quotes.length + 1);
+  const num = q ? q.number : drNextQuoteNumber();
   modal(q ? 'Modifier le devis' : 'Nouveau devis', `
     <form id="f-quote">
       <div class="row2">
@@ -79,6 +93,8 @@ function quoteModal(id, presetClientId) {
       valid_until: f.get('valid_until') || null,
       pdf_url: f.get('pdf_url') || null
     };
+    if (!payload.number) return toast('Indiquez un numéro de devis.', true);
+    if (drQuoteNumberTaken(payload.number, id || null)) return toast('Le numéro ' + payload.number + ' est déjà utilisé par un autre devis. Choisissez un numéro différent.', true);
     let qid = id;
     if (id) {
       const { error } = await sb.from('dr_quotes').update(payload).eq('id', id);

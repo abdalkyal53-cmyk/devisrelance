@@ -46,6 +46,39 @@ function drPreviewStep(id) {
 }
 
 /* ---------- Messages ---------- */
+function exportMessagesCsv() {
+  const q = String(S.q || '').toLowerCase();
+  const stLabel = { programme: 'Programmé', envoye: 'Envoyé', livre: 'Livré', echec: 'Échec', reponse: 'Réponse reçue', non_configure: 'Prestataire non connecté' };
+  let list = S.messages.slice();
+  if (S.filter !== 'tous') list = list.filter(m => S.filter === 'sms' ? m.channel === 'sms' : S.filter === 'whatsapp' ? m.channel === 'whatsapp' : m.status === S.filter);
+  if (q) list = list.filter(m => { const c = S.clients.find(x => x.id === m.client_id); return ((m.body || '') + ' ' + (m.to_number || '') + ' ' + (c ? ((c.first_name || '') + ' ' + (c.last_name || '')) : '')).toLowerCase().includes(q); });
+  list = list.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const cell = v => { const str = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str; };
+  const rows = [['Client', 'Numéro', 'Canal', 'Devis', 'Message', 'Date', 'Statut']];
+  list.forEach(m => {
+    const c = S.clients.find(x => x.id === m.client_id);
+    const dq = m.quote_id ? S.quotes.find(x => x.id === m.quote_id) : null;
+    rows.push([
+      c ? (((c.first_name || '') + ' ' + (c.last_name || '')).trim() || c.company || '') : '',
+      m.to_number || (c && c.phone) || '',
+      String(m.channel || '').toUpperCase(),
+      dq ? (dq.number || '') : '',
+      m.body || '',
+      m.created_at ? dts(m.created_at) : '',
+      stLabel[m.status] || m.status || ''
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'messages-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
 function pageMessages() {
   const q = S.q.toLowerCase();
   let list = S.messages;
@@ -53,7 +86,7 @@ function pageMessages() {
   if (q) list = list.filter(m => { const c = S.clients.find(x => x.id === m.client_id); return ((m.body || '') + ' ' + (m.to_number || '') + ' ' + (c ? ((c.first_name || '') + ' ' + (c.last_name || '')) : '')).toLowerCase().includes(q); });
   const stLabel = { programme: 'Programmé', envoye: 'Envoyé', livre: 'Livré', echec: 'Échec', reponse: 'Réponse reçue', non_configure: 'Prestataire non connecté' };
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)</p></div></div>
+  <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)</p></div><div class="row" style="gap:8px;flex-wrap:wrap">${S.messages.length ? `<button class="btn" onclick="exportMessagesCsv()">Exporter en CSV</button>` : ''}</div></div>
   <div class="q-toolbar">
   <div class="filters">${[['tous', 'Tous'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['echec', 'Échecs'], ['programme', 'Programmés']].map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
   <div class="q-search">${I.search}<input id="msg-search" placeholder="Rechercher un message, un numéro, un client" value="${esc(S.q || '')}"/></div>

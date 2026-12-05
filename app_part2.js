@@ -208,13 +208,14 @@ function exportQuotesCsv() {
   if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Dernière relance', 'Prochaine relance', 'Statut']];
+  const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Valable jusqu\'au', 'Dernière relance', 'Prochaine relance', 'Statut']];
   list.forEach(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; const nxt = nextScheduled(x.id); rows.push([
     quoteClient(x),
     x.number || '',
     x.title || '',
     ((Number(x.amount_cents) || 0) / 100).toFixed(2).replace('.', ','),
     x.sent_on ? dt(x.sent_on) : '',
+    x.valid_until ? dt(x.valid_until) : '',
     last ? dts(last.created_at) : '',
     nxt ? dts(nxt.send_at) + ' (' + String(nxt.channel || '').toUpperCase() + ')' : '',
     x.status || ''
@@ -267,7 +268,7 @@ function pageQuotes() {
     </select>
   </div>
   <div class="panel">
-    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Dernière relance</th><th>Délai</th><th>Statut</th></tr></thead><tbody>
+    ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Validité</th><th>Dernière relance</th><th>Délai</th><th>Statut</th></tr></thead><tbody>
       ${list.map(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
         return `<tr onclick="openQuote('${x.id}')">
         <td data-l="Client"><span class="strong">${esc(quoteClient(x))}</span></td>
@@ -275,6 +276,7 @@ function pageQuotes() {
         <td data-l="Chantier">${esc(x.title || '—')}</td>
         <td data-l="Montant">${eur2(x.amount_cents)}</td>
         <td data-l="Envoyé">${x.sent_on ? dt(x.sent_on) : '—'}</td>
+        <td data-l="Validité">${(() => { if (!x.valid_until) return '<span class="muted">—</span>'; const dd = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); const ouvert = ['envoye','attente','relance_programmee','interesse'].includes(x.status); if (!ouvert || !isFinite(dd)) return dt(x.valid_until); if (dd < 0) return `<span style="color:#DC2626;font-weight:600" title="Validité dépassée">${dt(x.valid_until)}</span>`; if (dd <= 7) return `<span style="color:#B45309;font-weight:600" title="Expire dans ${dd} jour(s)">${dt(x.valid_until)}</span>`; return dt(x.valid_until); })()}</td>
         <td data-l="Relance">${last ? dts(last.created_at) : '<span class="muted">—</span>'}</td>
         <td data-l="Délai">${(() => { if (!x.sent_on || !['envoye','attente','relance_programmee'].includes(x.status)) return '<span class="muted">—</span>'; const d = Math.max(0, Math.floor((Date.now() - new Date(x.sent_on).getTime()) / 86400000)); return `<span class="tag ${d >= 14 ? 'refuse' : d >= 7 ? 'attente' : 'brouillon'}">${d} j</span>`; })()}</td>
         <td data-l="Statut">${tag(x.status)}</td></tr>`; }).join('')}

@@ -60,7 +60,7 @@ function pageMessages() {
   </div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>Numéro</th><th>Canal</th><th>Message</th><th>Date</th><th>Statut</th></tr></thead><tbody>
-      ${list.map(m => { const c = S.clients.find(x => x.id === m.client_id); return `<tr>
+      ${list.map(m => { const c = S.clients.find(x => x.id === m.client_id); const hasQ = m.quote_id && S.quotes.some(x => x.id === m.quote_id); return `<tr style="cursor:pointer" title="${hasQ ? 'Ouvrir le devis' : 'Ouvrir la fiche client'}" onclick="${hasQ ? `openQuote('${m.quote_id}')` : (m.client_id ? `clientDetail('${m.client_id}')` : '')}">
         <td data-l="Client"><span class="strong">${esc(c ? ((c.first_name || '') + ' ' + (c.last_name || '')).trim() : '—')}</span></td>
         <td data-l="Numéro">${esc(m.to_number || (c && c.phone) || '—')}</td>
         <td data-l="Canal"><span class="tag ${m.channel === 'sms' ? 'attente' : 'interesse'}">${m.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span></td>

@@ -141,7 +141,7 @@ function pageDashboard() {
   </section>
   ${late.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #DC2626"><span><strong>${late.length}</strong> devis ${late.length > 1 ? 'dépassent' : 'dépasse'} 7 jours sans réponse.</span><a class="btn sm" href="#/quotes" onclick="S.filter='retard'">Voir la liste</a></div>` : ''}
   ${(() => { const nn = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && !nextScheduled(q.id)); return nn.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #F59E0B"><span><strong>${nn.length}</strong> devis ${nn.length > 1 ? 'attendent' : 'attend'} une réponse sans relance programmée.</span><a class="btn sm" href="#/quotes" onclick="S.filter='sansrelance'">Voir ces devis</a></div>` : ''; })()}
-  ${(() => { const dleft = q => Math.ceil((new Date(q.valid_until).getTime() - Date.now()) / 86400000); const soon = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.valid_until && Number.isFinite(dleft(q)) && dleft(q) >= 0 && dleft(q) <= 7); return soon.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #B45309"><span><strong>${soon.length}</strong> devis ${soon.length > 1 ? 'arrivent' : 'arrive'} à expiration sous 7 jours.</span><a class="btn sm" href="#/quotes" onclick="S.filter='attente'">Voir la liste</a></div>` : ''; })()}
+  ${(() => { const dleft = q => Math.ceil((new Date(q.valid_until).getTime() - Date.now()) / 86400000); const soon = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.valid_until && Number.isFinite(dleft(q)) && dleft(q) >= 0 && dleft(q) <= 7); return soon.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #B45309"><span><strong>${soon.length}</strong> devis ${soon.length > 1 ? 'arrivent' : 'arrive'} à expiration sous 7 jours.</span><a class="btn sm" href="#/quotes" onclick="S.filter='bientot'">Voir la liste</a></div>` : ''; })()}
   <div class="stats">
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.chart}</span> En attente</div><div class="val">${eur(s.sentAmount)}</div><span class="trend" style="color:#B45309">${s.pending.length} devis à suivre</span></div>
@@ -203,8 +203,9 @@ function exportQuotesCsv() {
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
+  const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
-  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : x.status === S.filter);
+  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Dernière relance', 'Prochaine relance', 'Statut']];
@@ -235,7 +236,8 @@ function pageQuotes() {
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
-  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : x.status === S.filter);
+  const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const sk = S.sort || 'recent';
   list = list.slice().sort((a, b) => {
@@ -250,8 +252,8 @@ function pageQuotes() {
   });
   const totalSel = list.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
   const pendingSel = list.filter(x => ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
-  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
-  const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : x.status === k).length;
+  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['bientot', 'Expire bientôt'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
+  const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'bientot' ? bientot(x) : x.status === k).length;
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   <div class="q-toolbar">

@@ -1,13 +1,34 @@
 
 /* ---------- Sequences ---------- */
+function drAgenda14() {
+  const now = Date.now();
+  const key = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const todayK = key(new Date()), tomK = key(new Date(now + 86400000));
+  const items = (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() >= now && new Date(x.send_at).getTime() <= now + 14 * 86400000).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
+  if (!items.length) return `<div class="panel" style="margin-bottom:16px"><div class="panel-head"><h2>Agenda des relances</h2><span class="small muted">14 prochains jours</span></div><div class="empty" style="padding:22px"><h3>Aucune relance programmée</h3><p>Rien à envoyer sur les 14 prochains jours. Ouvrez un devis en cours pour le relancer.</p></div></div>`;
+  const days = [];
+  items.forEach(x => { const k = key(x.send_at); const last = days[days.length - 1]; if (last && last.k === k) last.rows.push(x); else days.push({ k, rows: [x] }); });
+  const todayCount = (days.find(g => g.k === todayK) || { rows: [] }).rows.length;
+  return `<div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><h2>Agenda des relances</h2><span class="small muted">${items.length} envoi${items.length > 1 ? 's' : ''} sur 14 jours${todayCount ? ' · ' + todayCount + " aujourd'hui" : ''}</span></div>
+    <div style="padding:4px 18px 14px">${days.map(g => {
+      const d = new Date(g.k + 'T12:00:00');
+      const lbl = g.k === todayK ? "Aujourd'hui" : g.k === tomK ? 'Demain' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      const isToday = g.k === todayK;
+      return `<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F1F5F9;align-items:flex-start">
+        <div style="min-width:92px"><div class="small strong"${isToday ? ' style="color:#B45309"' : ''}>${esc(lbl)}</div><div class="small muted">${g.rows.length} relance${g.rows.length > 1 ? 's' : ''}</div></div>
+        <div style="flex:1;min-width:0;display:grid;gap:6px">${g.rows.map(x => { const q = S.quotes.find(y => y.id === x.quote_id); const hh = new Date(x.send_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 6px;border-radius:8px;${q ? 'cursor:pointer' : ''}"${q ? ` onclick="openQuote('${q.id}')" title="Ouvrir le devis"` : ''}><span style="min-width:0">${esc(q ? quoteClient(q) : 'Client')}${q ? ` <span class="small muted">· ${esc(q.number)}${q.title ? ' · ' + esc(q.title) : ''}</span>` : ''}</span><span class="small muted" style="white-space:nowrap">${hh} · ${String(x.channel || 'sms').toUpperCase()}${q ? ' · ' + eur2(q.amount_cents) : ''}</span></div>`; }).join('')}</div>
+      </div>`;
+    }).join('')}</div></div>`;
+}
+
 function pageSequences() {
   const vars = ['[Prénom]', '[Nom]', '[Entreprise]', '[Numéro]', '[Montant]', '[Date du devis]', '[Chantier]', '[Signature entreprise]'];
-  const up = (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() >= Date.now()).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at))).slice(0, 6);
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Relances automatiques</h1><p>Quatre messages, du J+2 au J+14. Modifiables à tout moment.</p></div>
     <button class="btn primary" onclick="stepModal()">＋ Ajouter une étape</button></div>
   <div class="kpi-note" style="margin-bottom:18px">Les relances s'arrêtent automatiquement dès qu'un devis est signé, refusé, expiré, ou dès que le client répond. Les envois respectent vos horaires (${S.settings?.send_from_hour ?? 9}h–${S.settings?.send_to_hour ?? 19}h${S.settings?.skip_weekend ? ', hors week-end' : ''}).</div>
-  ${up.length ? `<div class="panel" style="margin-bottom:16px"><div class="panel-head"><h2>Prochains envois</h2><span class="small muted">${up.length} à venir</span></div><div style="padding:6px 18px 14px">${up.map(x => { const q = S.quotes.find(y => y.id === x.quote_id); return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;flex-wrap:wrap"><span>${esc(q ? quoteClient(q) : 'Client')}${q ? ' · ' + esc(q.number) : ''}</span><span class="small muted">${dts(x.send_at)} · ${(x.channel || 'sms').toUpperCase()}</span></div>`; }).join('')}</div></div>` : ''}
+  ${drAgenda14()}
   <div class="panel">
     <div class="panel-head"><h2>Séquence active</h2><span class="small muted">${S.steps.filter(s => s.active).length} étape(s) active(s)</span></div>
     ${S.steps.length ? S.steps.map(st => `

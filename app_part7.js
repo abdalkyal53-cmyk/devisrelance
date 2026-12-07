@@ -40,7 +40,7 @@ async function pageAdmin() {
   const qs = data.quotes || [];
   v.innerHTML = `
   <div class="page-head"><div><h1>Administrateur</h1><p>Vue d'ensemble de tous les comptes et de tous les devis créés.</p></div>
-    <div class="row" style="gap:8px"><button class="btn" onclick="drAdminExport()">Exporter CSV</button><button class="btn" onclick="pageAdmin()">Actualiser</button></div></div>
+    <div class="row" style="gap:8px"><button class="btn" onclick="drAdminCopyEmails()">Copier les e-mails</button><button class="btn" onclick="drAdminExport()">Exporter CSV</button><button class="btn" onclick="pageAdmin()">Actualiser</button></div></div>
   <div class="stats">
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.users}</span> Comptes créés</div><div class="val">${t.companies || 0}</div><span class="trend flat">entreprises inscrites</span></div>
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis créés</div><div class="val">${t.quotes || 0}</div><span class="trend flat">toutes entreprises</span></div>
@@ -84,6 +84,29 @@ function drAdminExport() {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
 }
 
+
+function drAdminCopyEmails() {
+  const input = document.querySelector('#adm-q');
+  const term = String((input && input.value) || '').trim().toLowerCase();
+  const list = (DR_ADMIN_COS || []).filter(function (c) {
+    return !term || (((c.name || '') + ' ' + (c.email || '')).toLowerCase().indexOf(term) > -1);
+  }).map(function (c) { return c.email; }).filter(Boolean);
+  if (!list.length) { toast('Aucune adresse à copier.', true); return; }
+  const text = list.join('; ');
+  const ok = function () { toast(list.length + ' e-mail(s) copié(s).'); };
+  const fallback = function () {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    ok();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  else fallback();
+}
+
 function drAdminFilter(q) {
   const term = String(q || '').trim().toLowerCase();
   const table = document.querySelector('.panel table');
@@ -94,6 +117,7 @@ function drAdminFilter(q) {
 }
 
 window.drAdminExport = drAdminExport;
+window.drAdminCopyEmails = drAdminCopyEmails;
 window.drAdminFilter = drAdminFilter;
 window.pageAdmin = pageAdmin;
 window.drAdminAccess = drAdminAccess;

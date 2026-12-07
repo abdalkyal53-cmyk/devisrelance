@@ -10,7 +10,7 @@ function drAgenda14() {
   items.forEach(x => { const k = key(x.send_at); const last = days[days.length - 1]; if (last && last.k === k) last.rows.push(x); else days.push({ k, rows: [x] }); });
   const todayCount = (days.find(g => g.k === todayK) || { rows: [] }).rows.length;
   return `<div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><h2>Agenda des relances</h2><span class="small muted">${items.length} envoi${items.length > 1 ? 's' : ''} sur 14 jours${todayCount ? ' · ' + todayCount + " aujourd'hui" : ''}</span></div>
+    <div class="panel-head"><h2>Agenda des relances</h2><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">${items.length} envoi${items.length > 1 ? 's' : ''} sur 14 jours${todayCount ? ' · ' + todayCount + " aujourd'hui" : ''}</span><button class="btn sm" type="button" onclick="drAgendaIcs()" title="Ajouter les relances à votre agenda">Exporter (.ics)</button></div></div>
     <div style="padding:4px 18px 14px">${days.map(g => {
       const d = new Date(g.k + 'T12:00:00');
       const lbl = g.k === todayK ? "Aujourd'hui" : g.k === tomK ? 'Demain' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -22,6 +22,31 @@ function drAgenda14() {
     }).join('')}</div></div>`;
 }
 
+function drIcsEsc(t) { return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function drAgendaIcs() {
+  const now = Date.now();
+  const items = (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() >= now && new Date(x.send_at).getTime() <= now + 60 * 86400000).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
+  if (!items.length) { toast('Aucune relance programmée à exporter.', true); return; }
+  const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevisRelance//Relances//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  items.forEach(x => {
+    const q = S.quotes.find(y => y.id === x.quote_id);
+    const start = stamp(x.send_at);
+    const end = stamp(new Date(x.send_at).getTime() + 30 * 60000);
+    const who = q ? quoteClient(q) : 'Client';
+    const title = 'Relance ' + String(x.channel || 'sms').toUpperCase() + ' - ' + who + (q ? ' (' + q.number + ')' : '');
+    const desc = q ? 'Devis ' + q.number + (q.title ? ' - ' + q.title : '') + ' - ' + eur2(q.amount_cents) : 'Relance client';
+    lines.push('BEGIN:VEVENT', 'UID:' + x.id + '@devisrelance', 'DTSTAMP:' + stamp(now), 'DTSTART:' + start, 'DTEND:' + end, 'SUMMARY:' + drIcsEsc(title), 'DESCRIPTION:' + drIcsEsc(desc), 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'relances-devisrelance-' + new Date().toISOString().slice(0, 10) + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(items.length + ' relance(s) exportée(s) au format agenda.');
+}
 function pageSequences() {
   const vars = ['[Prénom]', '[Nom]', '[Entreprise]', '[Numéro]', '[Montant]', '[Date du devis]', '[Chantier]', '[Signature entreprise]'];
   $('#view').innerHTML = `

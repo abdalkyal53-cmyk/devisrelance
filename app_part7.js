@@ -47,7 +47,7 @@ async function pageAdmin() {
     <div class="stat"><div class="lbl"><span class="stat-ico acc">${I.zap}</span> Volume total</div><div class="val">${eur2(t.amount_cents || 0)}</div><span class="trend flat">montant cumulé</span></div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h2>Comptes créés (${cos.length})</h2></div>
+    <div class="panel-head"><h2>Comptes créés (${cos.length})</h2><input class="input" id="adm-q" placeholder="Filtrer par entreprise ou e-mail" oninput="drAdminFilter(this.value)" style="max-width:280px"/></div>
     ${cos.length ? `<table><thead><tr><th>Entreprise / e-mail</th><th class="t-right">Devis</th><th class="t-right">Signés</th><th class="t-right">Volume</th><th class="t-right">Inscrit le</th></tr></thead><tbody>
       ${cos.map(c => `<tr><td><span class="strong">${esc(c.name || '—')}</span><div class="small muted">${esc(c.email || '—')}</div></td>
         <td class="t-right">${c.quotes || 0}</td><td class="t-right">${c.signed || 0}</td>
@@ -65,6 +65,16 @@ async function pageAdmin() {
   </div>`;
 }
 
+function drAdminFilter(q) {
+  const term = String(q || '').trim().toLowerCase();
+  const table = document.querySelector('.panel table');
+  if (!table) return;
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    tr.style.display = (!term || tr.textContent.toLowerCase().indexOf(term) > -1) ? '' : 'none';
+  });
+}
+
+window.drAdminFilter = drAdminFilter;
 window.pageAdmin = pageAdmin;
 window.drAdminAccess = drAdminAccess;
 window.isAdminUser = isAdminUser;

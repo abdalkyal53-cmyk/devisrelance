@@ -232,6 +232,27 @@ function exportQuotesCsv() {
 }
 
 
+
+function copyPendingPhones() {
+  const list = (S.quotes || []).filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
+  const phones = list.map(q => { const c = (S.clients || []).find(x => x.id === q.client_id); return c && c.phone ? c.phone.trim() : ''; }).filter(Boolean);
+  if (!phones.length) { toast('Aucun numéro à copier.', true); return; }
+  const unique = phones.filter((p, i) => phones.indexOf(p) === i);
+  const text = unique.join('; ');
+  const ok = function () { toast(unique.length + ' numéro(s) copié(s).'); };
+  const fallback = function () {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    ok();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  else fallback();
+}
+
 function copyPendingQuotes() {
   const list = (S.quotes || []).filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
   if (!list.length) { toast('Aucun devis en attente.', true); return; }
@@ -275,7 +296,7 @@ function pageQuotes() {
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['bientot', 'Expire bientôt'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
   const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'bientot' ? bientot(x) : x.status === k).length;
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}${(() => { const ds = S.quotes.filter(q => q.status === 'signe' && q.sent_on && q.signed_at).map(q => (new Date(q.signed_at) - new Date(q.sent_on)) / 86400000).filter(d => d >= 0); if (!ds.length) return ''; const moy = Math.round(ds.reduce((a, b) => a + b, 0) / ds.length); return ` · délai moyen de signature : ${moy} j`; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="copyPendingQuotes()">Copier les devis à relancer</button><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
+  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}${(() => { const ds = S.quotes.filter(q => q.status === 'signe' && q.sent_on && q.signed_at).map(q => (new Date(q.signed_at) - new Date(q.sent_on)) / 86400000).filter(d => d >= 0); if (!ds.length) return ''; const moy = Math.round(ds.reduce((a, b) => a + b, 0) / ds.length); return ` · délai moyen de signature : ${moy} j`; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="copyPendingQuotes()">Copier les devis à relancer</button><button class="btn" onclick="copyPendingPhones()">Copier les numéros</button><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   <div class="q-toolbar">
     <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>

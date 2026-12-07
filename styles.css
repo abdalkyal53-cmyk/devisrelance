@@ -912,3 +912,11 @@ html[data-fb="3"] .btn.primary{border:2px solid #000;box-shadow:0 6px 0 -1px rgb
 .q-sum{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .q-sum strong{color:var(--ink);font-weight:600}
 @media(max-width:640px){.q-sum{justify-content:flex-start;gap:10px}}
+
+/* Objectif de CA mensuel (tableau de bord) */
+.dh-goal{min-width:190px;flex:1.3}
+.dh-goal .goal-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:9px}
+.dh-goal .goal-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E07A5F,#F2CC8F)}
+.dh-goal .goal-hint{display:block;text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:500;color:rgba(255,255,255,.74);margin-top:7px}
+.dh-goal .linkbtn{background:none;border:0;padding:0;margin-left:6px;font:inherit;font-size:10.5px;letter-spacing:0;text-transform:none;color:#F2CC8F;text-decoration:underline;cursor:pointer}
+@media(max-width:760px){.dh-goal{flex:1 1 100%;min-width:0}}

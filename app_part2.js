@@ -104,6 +104,23 @@ function monthSeries() {
   return out;
 }
 
+function drGoalKey() { return 'dr_goal_' + ((S.company && S.company.id) || 'na'); }
+function drGetGoal() { try { const v = Math.round(Number(localStorage.getItem(drGoalKey()))); return v > 0 ? v : 0; } catch (e) { return 0; } }
+function drGoalModal() {
+  const g = drGetGoal();
+  const note = g ? '<p class="small muted" style="margin:8px 0 0">Laissez vide ou 0 pour retirer l\u2019objectif.</p>' : '';
+  modal('Objectif de CA mensuel',
+    '<p class="small muted" style="margin:0 0 14px">Fixez le montant de devis sign\u00e9s que vous visez ce mois-ci. La progression se met \u00e0 jour \u00e0 chaque signature, sur cet appareil.</p>' +
+    '<div class="field"><label>Objectif du mois (\u20ac)</label><input id="goal-input" type="number" min="0" step="100" inputmode="numeric" value="' + (g ? Math.round(g / 100) : '') + '" placeholder="Ex. 15000"/></div>' + note,
+    '<button class="btn" type="button" onclick="closeModal()">Annuler</button><button class="btn primary" type="button" onclick="drSaveGoal()">Enregistrer</button>');
+  setTimeout(function () { const el = $('#goal-input'); if (el) { el.focus(); el.select(); } }, 60);
+}
+function drSaveGoal() {
+  const el = $('#goal-input'); if (!el) return;
+  const v = Math.max(0, Math.round(Number(String(el.value).replace(',', '.')) || 0));
+  try { if (v > 0) localStorage.setItem(drGoalKey(), String(v * 100)); else localStorage.removeItem(drGoalKey()); } catch (e) { }
+  closeModal(); renderPage(); toast(v > 0 ? 'Objectif enregistr\u00e9.' : 'Objectif retir\u00e9.');
+}
 function pageDashboard() {
   const s = stats();
   const follow = s.pending.slice(0, 6);
@@ -112,6 +129,10 @@ function pageDashboard() {
   const monthKey = now.toISOString().slice(0, 7);
   const signedMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === monthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
   const avgSigned = s.signed.length ? Math.round(s.signed.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0) / s.signed.length) : 0;
+  const goal = drGetGoal();
+  const goalPct = goal ? Math.min(100, Math.round(signedMonth / goal * 100)) : 0;
+  const goalRest = goal ? Math.max(0, goal - signedMonth) : 0;
+  const goalHtml = '<div class="dh-kpi dh-goal"><span>Objectif du mois' + (goal ? ' <button class="linkbtn" type="button" onclick="drGoalModal()">modifier</button>' : '') + '</span><strong>' + (goal ? goalPct + ' %' : 'Non d\u00e9fini') + '</strong>' + (goal ? '<div class="goal-bar"><i style="width:' + goalPct + '%"></i></div><span class="goal-hint">' + eur(signedMonth) + ' sign\u00e9s sur ' + eur(goal) + (goalRest > 0 ? ' \u00b7 ' + eur(goalRest) + ' restants' : ' \u00b7 objectif atteint') + '</span>' : '<button class="btn sm" type="button" style="margin-top:8px" onclick="drGoalModal()">D\u00e9finir un objectif</button>') + '</div>';
   const dateLong = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const late = S.quotes.filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status) && q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000);
   const firstName = (S.session.user.user_metadata.first_name || '').trim();
@@ -137,6 +158,7 @@ function pageDashboard() {
       <div class="dh-kpi"><span>Signé ce mois</span><strong>${eur(signedMonth)}</strong></div>
       <div class="dh-kpi"><span>Taux de conversion</span><strong>${s.conv} %</strong></div>
       <div class="dh-kpi"><span>Panier moyen signé</span><strong>${eur(avgSigned)}</strong></div>
+      ${goalHtml}
     </div>
   </section>
   ${late.length ? `<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #DC2626"><span><strong>${late.length}</strong> devis ${late.length > 1 ? 'dépassent' : 'dépasse'} 7 jours sans réponse.</span><a class="btn sm" href="#/quotes" onclick="S.filter='retard'">Voir la liste</a></div>` : ''}

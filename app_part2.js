@@ -341,6 +341,28 @@ function copyClientsEmails() {
   else fallback();
 }
 
+
+function copyClientPhones() {
+  const q = (S.cq || '').toLowerCase();
+  let list = S.clients || [];
+  if (q) list = list.filter(c => (((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().indexOf(q) > -1));
+  const phones = list.map(c => (c.phone || "").trim()).filter(Boolean);
+  if (!phones.length) { toast('Aucun numéro à copier.', true); return; }
+  const text = phones.join('; ');
+  const ok = function () { toast(phones.length + ' numéro(s) copié(s).'); };
+  const fallback = function () {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    ok();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  else fallback();
+}
+
 function pageClients() {
   const q = (S.cq || '').toLowerCase();
   const caSigne = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
@@ -357,7 +379,7 @@ function pageClients() {
     return (((a.last_name || '') + ' ' + (a.first_name || '') + ' ' + (a.company || '')).trim()).localeCompare((((b.last_name || '') + ' ' + (b.first_name || '') + ' ' + (b.company || '')).trim()), 'fr');
   });
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}${attenteTotal ? ` · ${eur2(attenteTotal)} en attente de réponse` : ''}</p></div><div class="q-search" style="margin-right:auto">${I.search}<input id="client-search" placeholder="Filtrer par nom, entreprise, téléphone" value="${esc(S.cq || '')}"/></div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="copyClientsEmails()">Copier les e-mails</button><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}${attenteTotal ? ` · ${eur2(attenteTotal)} en attente de réponse` : ''}</p></div><div class="q-search" style="margin-right:auto">${I.search}<input id="client-search" placeholder="Filtrer par nom, entreprise, téléphone" value="${esc(S.cq || '')}"/></div><div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="copyClientsEmails()">Copier les e-mails</button><button class="btn" onclick="copyClientPhones()">Copier les téléphones</button><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button></div></div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th>Dernier devis</th><th>CA signé</th><th>En attente</th><th></th></tr></thead><tbody>
       ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;

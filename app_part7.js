@@ -36,10 +36,11 @@ async function pageAdmin() {
   }
   const t = data.totals || {};
   const cos = data.companies || [];
+  DR_ADMIN_COS = cos;
   const qs = data.quotes || [];
   v.innerHTML = `
   <div class="page-head"><div><h1>Administrateur</h1><p>Vue d'ensemble de tous les comptes et de tous les devis créés.</p></div>
-    <button class="btn" onclick="pageAdmin()">Actualiser</button></div>
+    <div class="row" style="gap:8px"><button class="btn" onclick="drAdminExport()">Exporter CSV</button><button class="btn" onclick="pageAdmin()">Actualiser</button></div></div>
   <div class="stats">
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.users}</span> Comptes créés</div><div class="val">${t.companies || 0}</div><span class="trend flat">entreprises inscrites</span></div>
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis créés</div><div class="val">${t.quotes || 0}</div><span class="trend flat">toutes entreprises</span></div>
@@ -65,6 +66,24 @@ async function pageAdmin() {
   </div>`;
 }
 
+let DR_ADMIN_COS = [];
+
+function drAdminExport() {
+  const rows = [['Entreprise', 'E-mail', 'Devis', 'Signes', 'Volume euros', 'Inscrit le']];
+  (DR_ADMIN_COS || []).forEach(c => rows.push([
+    c.name || '', c.email || '', c.quotes || 0, c.signed || 0,
+    ((Number(c.amount_cents) || 0) / 100).toFixed(2).replace('.', ','), c.created_at || ''
+  ]));
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'comptes-devisrelance.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+
 function drAdminFilter(q) {
   const term = String(q || '').trim().toLowerCase();
   const table = document.querySelector('.panel table');
@@ -74,6 +93,7 @@ function drAdminFilter(q) {
   });
 }
 
+window.drAdminExport = drAdminExport;
 window.drAdminFilter = drAdminFilter;
 window.pageAdmin = pageAdmin;
 window.drAdminAccess = drAdminAccess;

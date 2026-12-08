@@ -121,6 +121,17 @@ function drSaveGoal() {
   try { if (v > 0) localStorage.setItem(drGoalKey(), String(v * 100)); else localStorage.removeItem(drGoalKey()); } catch (e) { }
   closeModal(); renderPage(); toast(v > 0 ? 'Objectif enregistr\u00e9.' : 'Objectif retir\u00e9.');
 }
+function drCopyDaily() {
+  const s = stats();
+  const liste = s.pending.slice().sort((a, b) => String(a.sent_on || '').localeCompare(String(b.sent_on || ''))).slice(0, 8);
+  const lines = ['Point devis — ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), s.pending.length + ' devis sans réponse · ' + eur(s.sentAmount) + ' en jeu', 'À relancer :'];
+  liste.forEach(q => { const d = q.sent_on ? Math.max(0, Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000)) : null; lines.push('• ' + quoteClient(q) + ' — ' + q.number + ' — ' + eur2(q.amount_cents) + (d !== null ? ' — ' + d + ' j sans réponse' : '')); });
+  const txt = lines.join('\n');
+  const done = () => toast('Résumé du jour copié.');
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); done(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
+}
+window.drCopyDaily = drCopyDaily;
 function pageDashboard() {
   const s = stats();
   const follow = s.pending.slice(0, 6);
@@ -152,6 +163,7 @@ function pageDashboard() {
       <div class="dh-actions">
         <button class="btn dh-cta" onclick="quoteModal()">＋ Nouveau devis</button>
         <a class="btn dh-ghost" href="#/sequences">Voir les relances</a>
+        <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button>
       </div>
     </div>
     <div class="dh-side">

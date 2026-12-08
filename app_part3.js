@@ -167,6 +167,27 @@ function pageMessages() {
   if (ms) ms.addEventListener('input', () => { S.q = ms.value; const v = S.q; renderPage(); const el = $('#msg-search'); if (el) { el.focus(); el.value = v; } });
 }
 
+/* ---------- Export statistiques ---------- */
+function drExportStatsCsv() {
+  const rows = [['Mois', 'Devis envoyés', 'Devis signés', 'Taux de signature (%)', 'Montant signé (€)']];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
+    const k = d.toISOString().slice(0, 7);
+    const sentN = S.quotes.filter(q => (q.sent_on || q.created_at || '').slice(0, 7) === k).length;
+    const sg = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || q.updated_at || '').slice(0, 7) === k);
+    const amt = sg.reduce((a, q) => a + Number(q.signed_amount_cents || q.amount_cents || 0), 0);
+    rows.push([k, sentN, sg.length, sentN ? Math.round(sg.length / sentN * 100) : 0, (amt / 100).toFixed(2)]);
+  }
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'devisrelance-statistiques.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Statistiques exportées.');
+}
+
 /* ---------- Stats ---------- */
 function pageStats() {
   const s = stats();
@@ -201,7 +222,7 @@ function pageStats() {
     return { k, lab, sent: sentN, signed: sg.length, rate: sentN ? Math.round(sg.length / sentN * 100) : 0, amt };
   });
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
+  <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div><div class="row" style="gap:8px"><button class="btn" onclick="drExportStatsCsv()">Exporter le détail mensuel</button></div></div>
   <div class="kpi-note" style="margin-bottom:18px">Votre abonnement DevisRelance vous a permis de suivre <strong>${eur(followed)}</strong> de devis et de récupérer <strong>${eur(s.recovered)}</strong> de chantiers signés après relance. L'attribution retenue est stricte : seuls les devis signés ayant reçu au moins une relance envoyée sont comptés comme récupérés.</div>
   <div class="stats">
     <div class="stat"><div class="lbl">${I.quote} Devis envoyés</div><div class="val">${s.sent.length}</div></div>

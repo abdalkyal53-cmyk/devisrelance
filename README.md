@@ -1,4 +1,3 @@
-# DevivRelance
+# DevisRelance
 
-Site public : https://devivrelance-abdal5.vercel.app
-Miroir : 2026-12-04 01:10 UTC
+Build declenche le 2026-12-08 21:47 (version 20261208o).

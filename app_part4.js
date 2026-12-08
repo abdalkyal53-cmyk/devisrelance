@@ -169,6 +169,7 @@ function clientDetail(id) {
     `, `<button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
         <button class="btn" onclick="toggleBlock('${id}')">${c.blocked ? 'Débloquer' : 'Ne plus contacter'}</button>
         <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>
+        <button class="btn" onclick="drPrintClient('${id}')">Relevé client</button>
         <button class="btn primary" onclick="quoteModal(null,'${id}')">Nouveau devis</button>`);
 }
 

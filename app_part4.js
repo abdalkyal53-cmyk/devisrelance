@@ -223,6 +223,7 @@ function openQuote(id) {
         <button class="btn" onclick="drPrintQuote('${id}')">Aperçu du devis</button>
         ${['signe','refuse','expire','archive'].includes(q.status) ? '' : `<button class="btn" onclick="stopQuote('${id}')">Arrêter les relances</button>`}
         ${q.status === 'brouillon' ? `<button class="btn primary" onclick="drStartQuote('${id}')">Démarrer les relances</button>` : ''}
+        ${['signe', 'refuse', 'archive', 'interesse', 'brouillon'].includes(q.status) ? '' : `<button class="btn" onclick="markInterested('${id}')">Marquer comme intéressé</button>`}
         ${q.status !== 'signe' ? `<button class="btn" onclick="markRefused('${id}')">Marquer comme refusé</button>
         <button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}
         ${['signe','refuse','expire','archive'].includes(q.status) ? '' : `<button class="btn primary" onclick="sendNow('${id}')">Relancer maintenant</button>`}`);

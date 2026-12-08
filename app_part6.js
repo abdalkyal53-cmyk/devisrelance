@@ -208,6 +208,68 @@ function drPrintQuote(id) {
   setTimeout(function () { try { w.focus(); } catch (e) {} }, 300);
 }
 
+
+function drPrintClient(id) {
+  var c = S.clients.filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+  var qs = S.quotes.filter(function (q) { return q.client_id === id; });
+  var co = S.company || {};
+  var logo = co.logo_url ? '<img src="' + co.logo_url + '" alt="logo"/>' : '';
+  var signes = qs.filter(function (q) { return q.status === 'signe'; });
+  var attente = qs.filter(function (q) { return ['envoye', 'attente', 'relance_programmee', 'interesse'].indexOf(q.status) >= 0; });
+  var sum = function (list) { return list.reduce(function (a, q) { return a + Number(q.signed_amount_cents || q.amount_cents || 0); }, 0); };
+  var labels = { brouillon: 'Brouillon', envoye: 'Envoyé', attente: 'En attente', relance_programmee: 'Relancé', interesse: 'Intéressé', signe: 'Signé', refuse: 'Refusé', expire: 'Expiré', archive: 'Archivé' };
+  var rows = qs.slice().sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+  var doc = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><title>Relevé ' + esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim()) + '</title>' +
+    '<style>' +
+    '@page{size:A4;margin:16mm}' +
+    'body{font-family:Inter,Arial,Helvetica,sans-serif;color:#0F172A;margin:0;font-size:13px}' +
+    '.head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;padding-bottom:16px;border-bottom:2px solid #172554}' +
+    '.head img{max-height:80px;max-width:220px;object-fit:contain}' +
+    '.co{font-size:12px;color:#475569;line-height:1.5;margin-top:8px}' +
+    '.co strong{display:block;font-size:16px;color:#172554;margin-bottom:4px}' +
+    '.num{text-align:right}.num h1{font-size:22px;color:#172554;margin:0 0 4px;letter-spacing:.02em}.num div{font-size:12px;color:#475569}' +
+    '.box{border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin:20px 0}' +
+    '.box h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:0 0 6px}' +
+    '.kpis{display:flex;gap:12px;margin:16px 0}' +
+    '.kpi{flex:1;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px}' +
+    '.kpi span{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#64748B}' +
+    '.kpi strong{display:block;font-size:17px;color:#172554;margin-top:3px}' +
+    'table{width:100%;border-collapse:collapse;margin-top:8px}' +
+    'th{background:#172554;color:#fff;text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:9px 10px}' +
+    'td{padding:10px;border-bottom:1px solid #E2E8F0;vertical-align:top}' +
+    '.r{text-align:right}' +
+    '.foot{margin-top:28px;font-size:10.5px;color:#94A3B8;text-align:center}' +
+    '.btn{position:fixed;right:18px;bottom:18px;background:#3B82F6;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer}' +
+    '@media print{.btn{display:none}}' +
+    '</style></head><body>' +
+    '<div class="head"><div>' + logo + '<div class="co"><strong>' + esc(co.name || '') + '</strong>' +
+      (co.address ? esc(co.address) + '<br/>' : '') +
+      (co.phone ? 'Tél. ' + esc(co.phone) + '<br/>' : '') +
+      (co.email ? esc(co.email) + '<br/>' : '') +
+      (co.siret ? 'SIRET ' + esc(co.siret) : '') +
+    '</div></div>' +
+    '<div class="num"><h1>RELEVÉ CLIENT</h1><div>' + dt(new Date().toISOString()) + '</div></div></div>' +
+    '<div class="box"><h3>Client</h3><div><strong>' + esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim() || '—') + '</strong></div>' +
+      (c.company ? '<div>' + esc(c.company) + '</div>' : '') +
+      (c.address ? '<div>' + esc(c.address) + '</div>' : '') +
+      (c.phone ? '<div>' + esc(c.phone) + '</div>' : '') +
+      (c.email ? '<div>' + esc(c.email) + '</div>' : '') + '</div>' +
+    '<div class="kpis"><div class="kpi"><span>Devis émis</span><strong>' + qs.length + '</strong></div>' +
+      '<div class="kpi"><span>Montant signé</span><strong>' + eur2(sum(signes)) + '</strong></div>' +
+      '<div class="kpi"><span>En attente</span><strong>' + eur2(sum(attente)) + '</strong></div></div>' +
+    '<table><thead><tr><th>N°</th><th>Objet</th><th>Date</th><th class="r">Montant</th><th>Statut</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(function (q) { return '<tr><td>' + esc(q.number || '') + '</td><td>' + esc(q.title || '—') + '</td><td>' + dt(q.created_at) + '</td><td class="r">' + eur2(q.signed_amount_cents || q.amount_cents) + '</td><td>' + esc(labels[q.status] || q.status) + '</td></tr>'; }).join('') : '<tr><td colspan="5">Aucun devis pour ce client.</td></tr>') +
+    '</tbody></table>' +
+    '<div class="foot">' + esc(co.name || '') + (co.siret ? ' · SIRET ' + esc(co.siret) : '') + ' · Relevé établi le ' + dt(new Date().toISOString()) + '</div>' +
+    '<button class="btn" onclick="window.print()">Imprimer / PDF</button>' +
+    '</body></html>';
+  var w = window.open('', '_blank');
+  if (!w) return toast('Autorisez les fenêtres pour ouvrir le relevé.', true);
+  w.document.open(); w.document.write(doc); w.document.close();
+  setTimeout(function () { try { w.focus(); } catch (e) {} }, 300);
+}
+window.drPrintClient = drPrintClient;
 window.drAdminLogin = drAdminLogin;
 window.drAdminRefresh = drAdminRefresh;
 window.drAdminLogout = drAdminLogout;

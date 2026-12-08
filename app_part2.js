@@ -229,6 +229,8 @@ function exportQuotesCsv() {
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
   if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
+  if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const rows = [['Client', 'Numéro', 'Chantier', 'Montant (EUR)', 'Envoyé le', 'Valable jusqu\'au', 'Dernière relance', 'Prochaine relance', 'Statut']];
   list.forEach(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; const nxt = nextScheduled(x.id); rows.push([
@@ -302,6 +304,8 @@ function pageQuotes() {
   const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
   if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
+  if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
   const sk = S.sort || 'recent';
   list = list.slice().sort((a, b) => {
     if (sk === 'montant') return (Number(b.amount_cents) || 0) - (Number(a.amount_cents) || 0);
@@ -322,6 +326,12 @@ function pageQuotes() {
   <div class="q-toolbar">
     <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
+    <select class="q-sort" id="quote-period" aria-label="Période">
+      <option value="tout"${(S.period || 'tout') === 'tout' ? ' selected' : ''}>Toutes les périodes</option>
+      <option value="mois"${S.period === 'mois' ? ' selected' : ''}>Ce mois</option>
+      <option value="30j"${S.period === '30j' ? ' selected' : ''}>30 derniers jours</option>
+      <option value="annee"${S.period === 'annee' ? ' selected' : ''}>Cette année</option>
+    </select>
     <select class="q-sort" id="quote-sort" aria-label="Trier les devis">
       <option value="recent"${(S.sort || 'recent') === 'recent' ? ' selected' : ''}>Plus récents</option>
       <option value="delai"${S.sort === 'delai' ? ' selected' : ''}>À relancer en premier</option>
@@ -345,6 +355,8 @@ function pageQuotes() {
     </tbody></table><div class="q-sum"><span><strong>${list.length}</strong> devis affichés</span><span>Total : <strong>${eur2(totalSel)}</strong></span>${pendingSel ? `<span>En attente : <strong>${eur2(pendingSel)}</strong></span>` : ''}</div>` : `<div class="empty"><h3>Aucun devis ici</h3><p>Ajoutez votre premier devis : client, montant, date d'envoi. Les relances démarrent ensuite.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}
   </div>`;
   $$('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));
+  const ps = $('#quote-period');
+  if (ps) ps.addEventListener('change', () => { S.period = ps.value; renderPage(); });
   const so = $('#quote-sort');
   if (so) so.addEventListener('change', () => { S.sort = so.value; try { localStorage.setItem('dr_sort', so.value); } catch (e) { } renderPage(); });
   const qs = $('#quote-search');

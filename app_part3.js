@@ -185,6 +185,14 @@ function pageStats() {
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   const byChan = ['sms', 'whatsapp'].map(ch => ({ ch: ch, out: S.messages.filter(m => m.direction === 'out' && m.channel === ch).length, inb: S.messages.filter(m => m.direction === 'in' && m.channel === ch).length }));
   const chanTotal = byChan.reduce((a, b) => a + b.out, 0);
+  const mKeys = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); mKeys.push(d.toISOString().slice(0, 7)); }
+  const mRows = mKeys.map(k => {
+    const sentN = S.quotes.filter(q => (q.sent_on || q.created_at || '').slice(0, 7) === k).length;
+    const sg = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || q.updated_at || '').slice(0, 7) === k);
+    const amt = sg.reduce((a, q) => a + Number(q.signed_amount_cents || q.amount_cents || 0), 0);
+    const lab = new Date(k + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return { k, lab, sent: sentN, signed: sg.length, rate: sentN ? Math.round(sg.length / sentN * 100) : 0, amt };
+  });
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div></div>
   <div class="kpi-note" style="margin-bottom:18px">Votre abonnement DevisRelance vous a permis de suivre <strong>${eur(followed)}</strong> de devis et de récupérer <strong>${eur(s.recovered)}</strong> de chantiers signés après relance. L'attribution retenue est stricte : seuls les devis signés ayant reçu au moins une relance envoyée sont comptés comme récupérés.</div>
@@ -202,6 +210,13 @@ function pageStats() {
         <div class="bar alt" style="height:${Math.round(m.signed / max * 100)}%"></div></div>
         <span class="bar-lab">${m.lab}</span></div>`).join('')}
     </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Détail mensuel</h2><span class="small muted">devis envoyés, signés et montants</span></div>
+    <table><thead><tr><th>Mois</th><th class="t-right">Envoyés</th><th class="t-right">Signés</th><th class="t-right">Taux</th><th class="t-right">Montant signé</th></tr></thead><tbody>
+      ${mRows.map(m => `<tr><td>${esc(m.lab)}</td><td class="t-right">${m.sent}</td><td class="t-right">${m.signed}</td><td class="t-right">${m.sent ? m.rate + ' %' : '—'}</td><td class="t-right strong" style="color:${m.amt ? '#16A34A' : 'inherit'}">${m.amt ? eur(m.amt) : '—'}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="small muted" style="margin:12px 0 0">Mois en cours inclus. Les montants signés utilisent le montant signé du devis, sinon son montant initial.</p>
   </div>
   ${chanTotal ? `<div class="panel"><div class="panel-head"><h2>Relances par canal</h2><span class="small muted">${chanTotal} relance(s) envoyée(s)</span></div><table><tbody>${byChan.map(x => `<tr><td><span class="tag ${x.ch === 'sms' ? 'attente' : 'interesse'}">${x.ch === 'sms' ? 'SMS' : 'WhatsApp'}</span></td><td class="t-right strong">${x.out}</td><td class="t-right small muted">${x.inb} réponse(s)</td><td style="width:36%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(x.out / chanTotal * 100)}%;background:${x.ch === 'sms' ? '#3B82F6' : '#16A34A'}"></div></div></td></tr>`).join('')}</tbody></table><p class="small muted" style="margin:12px 0 0">Part des relances envoyées par canal, sur tout l'historique. Les réponses reçues sont celles enregistrées pour le même canal.</p></div>` : ''}
   ${topClients.length ? `<div class="panel"><div class="panel-head"><h2>Meilleurs clients</h2><span class="small muted">CA signé</span></div><table><tbody>${topClients.map(x => `<tr onclick="clientDetail('${x.c.id}')" style="cursor:pointer"><td><span class="strong">${esc(((x.c.first_name || '') + ' ' + (x.c.last_name || '')).trim() || x.c.company || 'Client')}</span>${x.c.company && (x.c.first_name || x.c.last_name) ? ` <span class="small muted">${esc(x.c.company)}</span>` : ''}</td><td class="t-right strong" style="color:#16A34A">${eur2(x.ca)}</td></tr>`).join('')}</tbody></table></div>` : ''}

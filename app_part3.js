@@ -187,6 +187,11 @@ function pageStats() {
   const max = Math.max(1, ...monthSeries().map(m => Math.max(m.sent, m.signed)));
   const byChan = ['sms', 'whatsapp'].map(ch => ({ ch: ch, out: S.messages.filter(m => m.direction === 'out' && m.channel === ch).length, inb: S.messages.filter(m => m.direction === 'in' && m.channel === ch).length }));
   const chanTotal = byChan.reduce((a, b) => a + b.out, 0);
+  const ageBuckets = [['0 à 7 j', 0, 7], ['8 à 14 j', 8, 14], ['15 à 30 j', 15, 30], ['Plus de 30 j', 31, Infinity]].map(([lab, min, max]) => {
+    const list = pendingQuotes.filter(q => { if (!q.sent_on) return false; const d = Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000); return d >= min && d <= max; });
+    return { lab: lab, n: list.length, amt: list.reduce((a, q) => a + Number(q.amount_cents || 0), 0) };
+  });
+  const ageMax = Math.max(1, ...ageBuckets.map(b => b.amt));
   const mKeys = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); mKeys.push(d.toISOString().slice(0, 7)); }
   const mRows = mKeys.map(k => {
     const sentN = S.quotes.filter(q => (q.sent_on || q.created_at || '').slice(0, 7) === k).length;
@@ -219,6 +224,13 @@ function pageStats() {
       ${mRows.map(m => `<tr><td>${esc(m.lab)}</td><td class="t-right">${m.sent}</td><td class="t-right">${m.signed}</td><td class="t-right">${m.sent ? m.rate + ' %' : '—'}</td><td class="t-right strong" style="color:${m.amt ? '#16A34A' : 'inherit'}">${m.amt ? eur(m.amt) : '—'}</td></tr>`).join('')}
     </tbody></table>
     <p class="small muted" style="margin:12px 0 0">Mois en cours inclus. Les montants signés utilisent le montant signé du devis, sinon son montant initial.</p>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Encours par ancienneté</h2><span class="small muted">devis sans réponse, selon la date d'envoi</span></div>
+    <table><tbody>
+      ${ageBuckets.map(b => `<tr><td>${b.lab}</td><td class="t-right">${b.n}</td><td class="t-right strong">${b.amt ? eur2(b.amt) : '—'}</td><td style="width:34%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(b.amt / ageMax * 100)}%;background:${b.lab === 'Plus de 30 j' ? '#DC2626' : '#3B82F6'}"></div></div></td></tr>`).join('')}
+    </tbody></table>
+    <p class="small muted" style="margin:12px 0 0">Total en attente : <strong>${eur(pendingAmount)}</strong> sur ${pendingQuotes.length} devis. Les devis sans date d'envoi ne sont pas comptés dans les tranches.</p>
   </div>
   ${chanTotal ? `<div class="panel"><div class="panel-head"><h2>Relances par canal</h2><span class="small muted">${chanTotal} relance(s) envoyée(s)</span></div><table><tbody>${byChan.map(x => `<tr><td><span class="tag ${x.ch === 'sms' ? 'attente' : 'interesse'}">${x.ch === 'sms' ? 'SMS' : 'WhatsApp'}</span></td><td class="t-right strong">${x.out}</td><td class="t-right small muted">${x.inb} réponse(s)</td><td style="width:36%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(x.out / chanTotal * 100)}%;background:${x.ch === 'sms' ? '#3B82F6' : '#16A34A'}"></div></div></td></tr>`).join('')}</tbody></table><p class="small muted" style="margin:12px 0 0">Part des relances envoyées par canal, sur tout l'historique. Les réponses reçues sont celles enregistrées pour le même canal.</p></div>` : ''}
   ${topClients.length ? `<div class="panel"><div class="panel-head"><h2>Meilleurs clients</h2><span class="small muted">CA signé</span></div><table><tbody>${topClients.map(x => `<tr onclick="clientDetail('${x.c.id}')" style="cursor:pointer"><td><span class="strong">${esc(((x.c.first_name || '') + ' ' + (x.c.last_name || '')).trim() || x.c.company || 'Client')}</span>${x.c.company && (x.c.first_name || x.c.last_name) ? ` <span class="small muted">${esc(x.c.company)}</span>` : ''}</td><td class="t-right strong" style="color:#16A34A">${eur2(x.ca)}</td></tr>`).join('')}</tbody></table></div>` : ''}

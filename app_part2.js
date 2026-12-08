@@ -153,6 +153,14 @@ function pageDashboard() {
   const wkRep = S.messages.filter(m => m.direction === 'in' && wk(m.created_at)).length;
   const wkSigned = S.quotes.filter(q => q.status === 'signe' && wk(q.signed_at || q.updated_at));
   const wkAmt = wkSigned.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const prevStart = new Date(wkStart.getTime() - 7 * 86400000);
+  const wkPrev = (d) => { if (!d) return false; const t = new Date(d).getTime(); return t >= prevStart.getTime() && t < wkStart.getTime(); };
+  const prevRel = S.messages.filter(m => m.direction === 'out' && wkPrev(m.created_at)).length;
+  const prevRep = S.messages.filter(m => m.direction === 'in' && wkPrev(m.created_at)).length;
+  const prevSigned = S.quotes.filter(q => q.status === 'signe' && wkPrev(q.signed_at || q.updated_at));
+  const prevAmt = prevSigned.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const drDelta = (cur, prev) => { if (!prev) return cur ? '<span class="small" style="color:#16A34A;white-space:nowrap">nouveau</span>' : '<span class="small muted">\u2014</span>'; const diff = cur - prev; if (!diff) return '<span class="small muted">stable</span>'; const col = diff > 0 ? '#16A34A' : '#DC2626'; return '<span class="small" style="color:' + col + ';white-space:nowrap" title="Semaine précédente : ' + prev + '">' + (diff > 0 ? '\u25B2 +' : '\u25BC ') + diff + '</span>'; };
+  const drDeltaAmt = (cur, prev) => { if (!prev) return cur ? '<span class="small" style="color:#16A34A;white-space:nowrap">nouveau</span>' : '<span class="small muted">\u2014</span>'; const diff = cur - prev; if (!diff) return '<span class="small muted">stable</span>'; const col = diff > 0 ? '#16A34A' : '#DC2626'; return '<span class="small" style="color:' + col + ';white-space:nowrap">' + (diff > 0 ? '\u25B2 +' : '\u25BC \u2212') + eur(Math.abs(diff)) + '</span>'; };
   $('#view').innerHTML = `
   <section class="dash-hero">
     <div class="dh-main">
@@ -211,13 +219,14 @@ function pageDashboard() {
     </div>
     <div>
       <div class="panel">
-        <div class="panel-head"><h2>Cette semaine</h2><span class="small muted">7 derniers jours</span></div>
+        <div class="panel-head"><h2>Cette semaine</h2><span class="small muted">7 derniers jours vs les 7 précédents</span></div>
         <table><tbody>
-          <tr><td>Relances envoyées</td><td class="t-right strong">${wkRel}</td></tr>
-          <tr><td>Réponses reçues</td><td class="t-right strong">${wkRep}</td></tr>
-          <tr><td>Devis signés</td><td class="t-right strong">${wkSigned.length}</td></tr>
-          <tr><td>Montant signé</td><td class="t-right strong" style="color:#16A34A">${eur(wkAmt)}</td></tr>
+          <tr><td>Relances envoyées</td><td class="t-right strong">${wkRel}</td><td class="t-right">${drDelta(wkRel, prevRel)}</td></tr>
+          <tr><td>Réponses reçues</td><td class="t-right strong">${wkRep}</td><td class="t-right">${drDelta(wkRep, prevRep)}</td></tr>
+          <tr><td>Devis signés</td><td class="t-right strong">${wkSigned.length}</td><td class="t-right">${drDelta(wkSigned.length, prevSigned.length)}</td></tr>
+          <tr><td>Montant signé</td><td class="t-right strong" style="color:#16A34A">${eur(wkAmt)}</td><td class="t-right">${drDeltaAmt(wkAmt, prevAmt)}</td></tr>
         </tbody></table>
+        <p class="small muted" style="margin:0;padding:0 18px 14px">Écart avec la semaine précédente.</p>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Activité récente</h2></div>

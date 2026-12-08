@@ -478,9 +478,19 @@ window.drShareQuote = drShareQuote;
 
 /* Fermer les fenetres avec la touche Echap */
 document.addEventListener('keydown', function (e) {
-  if (e.key !== 'Escape') return;
   var root = document.getElementById('modal-root');
-  if (root && root.innerHTML.trim()) { closeModal(); }
+  var modalOpen = !!(root && root.innerHTML.trim());
+  if (e.key === 'Escape') { if (modalOpen) closeModal(); return; }
+  if (modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+  var t = e.target || {};
+  var tag = String(t.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); quoteModal(); return; }
+  if (e.key === 'c' || e.key === 'C') { e.preventDefault(); clientModal(); return; }
+  if (e.key === '/') {
+    var sEl = document.querySelector('#quote-search, #client-search');
+    if (sEl) { e.preventDefault(); sEl.focus(); if (sEl.select) sEl.select(); }
+  }
 });
 
 function drAdminFilter(v){

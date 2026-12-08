@@ -54,6 +54,12 @@ function drNextQuoteNumber() {
   return num;
 }
 
+
+/* ---------- Modèles de devis ---------- */
+function drModelsKey() { return 'dr_models_' + ((S.company && S.company.id) || 'na'); }
+function drModels() { try { const a = JSON.parse(localStorage.getItem(drModelsKey()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function drSaveModels(list) { try { localStorage.setItem(drModelsKey(), JSON.stringify(list)); } catch (e) { } }
+
 function quoteModal(id, presetClientId) {
   const q = id ? S.quotes.find(x => x.id === id) : null;
   const num = q ? q.number : drNextQuoteNumber();
@@ -77,8 +83,63 @@ function quoteModal(id, presetClientId) {
       ${q ? '' : `<div class="field"><label><input type="checkbox" name="autopilot" checked/> Programmer automatiquement les relances</label></div>`}
     </form>`,
     `<button class="btn" onclick="closeModal()">Annuler</button>
+     ${q ? '' : '<button class="btn" id="save-model" title="Réutiliser ces informations pour un prochain devis">Enregistrer comme modèle</button>'}
      <button class="btn primary" id="save-quote">${q ? 'Enregistrer' : 'Créer le devis'}</button>`);
 
+  if (!q) {
+    const models = drModels();
+    const form = $('#f-quote');
+    if (form) {
+      const bar = document.createElement('div');
+      bar.className = 'field';
+      bar.innerHTML = '<label>Partir d\'un modèle' + (models.length ? ' <button type="button" class="linkbtn" id="q-model-del" style="display:none">supprimer ce modèle</button>' : '') + '</label><select id="q-model"><option value="">— Aucun modèle —</option>' + models.map(function (m) { return '<option value="' + m.id + '">' + esc(m.name) + '</option>'; }).join('') + '</select>';
+      form.insertBefore(bar, form.firstChild);
+      const sel = $('#q-model');
+      const delBtn = $('#q-model-del');
+      if (sel) sel.addEventListener('change', function () {
+        const m = models.filter(function (x) { return x.id === sel.value; })[0];
+        if (delBtn) delBtn.style.display = m ? 'inline' : 'none';
+        if (!m) return;
+        const tI = form.querySelector('[name=title]');
+        const dI = form.querySelector('[name=description]');
+        const aI = form.querySelector('[name=amount]');
+        if (tI) tI.value = m.title || '';
+        if (dI) dI.value = m.description || '';
+        if (aI && m.amount_cents) aI.value = (Number(m.amount_cents) / 100);
+      });
+      if (delBtn) delBtn.addEventListener('click', function () {
+        const m = models.filter(function (x) { return x.id === sel.value; })[0];
+        if (!m) return;
+        drSaveModels(models.filter(function (x) { return x.id !== m.id; }));
+        toast('Modèle « ' + m.name + ' » supprimé.');
+        closeModal();
+        quoteModal(id, presetClientId);
+      });
+    }
+    const sm = $('#save-model');
+    if (sm) sm.addEventListener('click', function () {
+      const tI = form.querySelector('[name=title]');
+      const dI = form.querySelector('[name=description]');
+      const aI = form.querySelector('[name=amount]');
+      const title = tI ? tI.value.trim() : '';
+      const desc = dI ? dI.value.trim() : '';
+      const amount = aI ? Math.round(Number(aI.value || 0) * 100) : 0;
+      if (!title && !desc) return toast('Renseignez un chantier ou une description avant d\'enregistrer un modèle.', true);
+      modal('Nouveau modèle', '<div class="field"><label>Nom du modèle</label><input id="m-name" placeholder="Ex. Rénovation salle de bain T3" value="' + esc(title || '') + '"/></div><p class="small muted" style="margin:0">Le modèle reprend le chantier, la description et le montant. Le client et le numéro restent propres à chaque devis.</p>', '<button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" id="m-save">Enregistrer</button>');
+      const nm = $('#m-name');
+      if (nm) nm.focus();
+      $('#m-save').addEventListener('click', function () {
+        const name = (($('#m-name') && $('#m-name').value) || '').trim();
+        if (!name) return toast('Donnez un nom au modèle.', true);
+        const list = drModels();
+        list.push({ id: 'm' + Date.now().toString(36), name: name, title: title, description: desc, amount_cents: amount, created_at: new Date().toISOString() });
+        drSaveModels(list);
+        closeModal();
+        toast('Modèle « ' + name + ' » enregistré.');
+        quoteModal(id, presetClientId);
+      });
+    });
+  }
   $('#save-quote').addEventListener('click', async () => {
     const f = new FormData($('#f-quote'));
     if (!f.get('client_id')) return toast('Créez d\'abord un client.', true);

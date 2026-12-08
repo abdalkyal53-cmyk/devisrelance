@@ -44,7 +44,7 @@ const I = {
   note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
 };
 
-const S = { session: null, company: null, settings: null, sub: null, plans: [], costs: {}, clients: [], quotes: [], steps: [], messages: [], activities: [], scheduled: [], page: 'dashboard', filter: 'tous', period: 'tout', q: '', sort: (function () { try { return localStorage.getItem('dr_sort') || 'recent'; } catch (e) { return 'recent'; } })() };
+const S = { session: null, company: null, settings: null, sub: null, plans: [], costs: {}, clients: [], quotes: [], steps: [], messages: [], activities: [], scheduled: [], page: 'dashboard', filter: 'tous', period: 'tout', onlyNoPhone: false, q: '', sort: (function () { try { return localStorage.getItem('dr_sort') || 'recent'; } catch (e) { return 'recent'; } })() };
 
 /* ---------- Auth ---------- */
 function authScreen(mode) {

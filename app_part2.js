@@ -227,6 +227,25 @@ window.drCopyScheduled = function (id) {
   drCopyText(txt, 'Message de relance copié.');
 };
 
+function drTodayScheduled() {
+  const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999);
+  return (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() <= endOfDay.getTime())
+    .sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
+}
+window.drCopyTodayScheduled = function () {
+  const items = drTodayScheduled();
+  if (!items.length) return toast("Aucune relance à traiter aujourd'hui.", true);
+  const parts = items.map(s2 => {
+    const q = S.quotes.find(x => x.id === s2.quote_id);
+    const who = q ? quoteClient(q) : 'Client';
+    const txt = drScheduledText(s2);
+    if (!txt) return '';
+    return who + ' — ' + String(s2.channel || 'sms').toUpperCase() + '\n' + txt;
+  }).filter(Boolean);
+  if (!parts.length) return toast('Aucun message à copier pour ces relances.', true);
+  drCopyText(parts.join('\n\n---\n\n'), parts.length + ' message(s) de relance copié(s).');
+};
+
 function pageDashboard() {
   const s = stats();
   const follow = s.pending.slice(0, 6);
@@ -330,7 +349,7 @@ function pageDashboard() {
         ${S.activities.length ? `<ul class="timeline">${S.activities.slice(0, 8).map(a => `<li><span class="tl-dot"></span><div><div style="font-weight:500">${esc(a.label)}</div><div class="small muted">${dts(a.created_at)}</div></div></li>`).join('')}</ul>` : `<div class="empty"><p>Les envois, réponses et signatures apparaîtront ici.</p></div>`}
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Prochaines relances</h2></div>
+        <div class="panel-head"><h2>Prochaines relances</h2><button class="btn sm" type="button" onclick="drCopyTodayScheduled()" title="Copier tous les messages des relances du jour">Copier celles du jour</button></div>
         ${(() => { const up = (S.scheduled || []).slice().sort((a, b) => String(a.send_at).localeCompare(String(b.send_at))); if (!up.length) return `<div class="empty"><p>Aucune relance programmée.</p></div>`; return `<ul class="timeline">${up.slice(0, 5).map(s2 => { const q = S.quotes.find(x => x.id === s2.quote_id); const late = new Date(s2.send_at).getTime() < Date.now(); return `<li style="cursor:pointer" title="Ouvrir le devis" onclick="${q ? `openQuote('${q.id}')` : ''}"><span class="tl-dot" style="background:${late ? '#DC2626' : '#F59E0B'}"></span><div><div style="font-weight:500">${esc(q ? quoteClient(q) : 'Client')} · ${s2.channel.toUpperCase()}</div><div class="small ${late ? '' : 'muted'}"${late ? ' style="color:#DC2626"' : ''}>${dts(s2.send_at)}${late ? ' · en retard' : ''}</div></div><button class="btn sm" type="button" style="margin-left:auto;white-space:nowrap" title="Copier le message de relance" onclick="event.stopPropagation();drCopyScheduled('${s2.id}')">Copier</button></li>`; }).join('')}</ul>${up.length > 5 ? `<div class="small muted" style="padding:8px 18px">+ ${up.length - 5} autre(s) relance(s) programmée(s)</div>` : ''}`; })()}
       </div>
     </div>
@@ -415,6 +434,17 @@ function copyPendingQuotes() {
 }
 
 function pageQuotes() {
+  if (!window.__quoteSearchKey) {
+    window.__quoteSearchKey = true;
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target || {};
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable) return;
+      const f = document.getElementById('quote-search');
+      if (f) { e.preventDefault(); f.focus(); }
+    });
+  }
+
   const q = S.q.toLowerCase();
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);

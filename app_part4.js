@@ -252,6 +252,22 @@ async function drPostponeRelance(qid, days) {
   renderPage();
 }
 
+async function drExtendValidity(qid, days) {
+  const q = S.quotes.find(x => x.id === qid); if (!q) return;
+  const base = q.valid_until ? new Date(q.valid_until).getTime() : 0;
+  const from = Math.max(isFinite(base) ? base : 0, Date.now());
+  const nextIso = new Date(from + Number(days) * 86400000).toISOString().slice(0, 10);
+  const { error } = await sb.from('dr_quotes').update({ valid_until: nextIso }).eq('id', qid);
+  if (error) return toast(error.message, true);
+  try {
+    await sb.from('dr_activities').insert({ company_id: S.company.id, client_id: q.client_id, type: 'note', label: 'Validité prolongée au ' + dt(nextIso) + ' (' + q.number + ')' });
+  } catch (e) { }
+  toast('Devis ' + q.number + ' valable jusqu\'au ' + dt(nextIso) + '.');
+  closeModal();
+  await loadContext();
+  renderPage();
+}
+
 function openQuote(id) {
   const q = S.quotes.find(x => x.id === id); if (!q) return;
   const c = S.clients.find(x => x.id === q.client_id) || {};
@@ -283,6 +299,7 @@ function openQuote(id) {
         <button class="btn" onclick="drShareQuote('${id}','wa')">WhatsApp</button>
         <button class="btn" onclick="drShareQuote('${id}','mail')">E-mail</button>
         <button class="btn" onclick="drPrintQuote('${id}')">Aperçu du devis</button>
+        ${["signe","refuse","archive"].includes(q.status) ? '' : `<button class="btn" onclick="drExtendValidity('${id}',30)" title="Reporter la date de validité de 30 jours">Prolonger +30 j</button>`}
         ${['signe','refuse','expire','archive'].includes(q.status) ? '' : `<button class="btn" onclick="stopQuote('${id}')">Arrêter les relances</button>`}
         ${q.status === 'brouillon' ? `<button class="btn primary" onclick="drStartQuote('${id}')">Démarrer les relances</button>` : ''}
         ${['signe', 'refuse', 'archive', 'interesse', 'brouillon'].includes(q.status) ? '' : `<button class="btn" onclick="markInterested('${id}')">Marquer comme intéressé</button>`}

@@ -33,6 +33,15 @@ async function markRefused(id) {
   closeModal(); await loadContext(); renderPage();
 }
 
+async function markInterested(id) {
+  const { error } = await sb.from('dr_quotes').update({ status: 'interesse' }).eq('id', id);
+  if (error) return toast(error.message, true);
+  toast('Devis marqué intéressé. Les relances continuent.');
+  closeModal();
+  await loadContext();
+  renderPage();
+}
+
 async function stopQuote(id) {
   if (!confirm('Arrêter toutes les relances de ce devis ?')) return;
   const { error } = await sb.rpc('dr_stop_quote', { p_quote: id, p_reason: 'manuel' });

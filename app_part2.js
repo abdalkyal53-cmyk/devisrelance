@@ -393,6 +393,37 @@ function exportQuotesCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
+function exportScheduledCsv() {
+  const items = (S.scheduled || []).slice().sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
+  if (!items.length) { toast('Aucune relance programmée à exporter.', true); return; }
+  const cell = v => { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const rows = [['Date prévue', 'Heure', 'Client', 'Devis', 'Chantier', 'Montant (EUR)', 'Canal']];
+  items.forEach(x => {
+    const q = S.quotes.find(y => y.id === x.quote_id);
+    const d = new Date(x.send_at);
+    rows.push([
+      d.toLocaleDateString('fr-FR'),
+      d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      q ? quoteClient(q) : 'Client',
+      q ? (q.number || '') : '',
+      q ? (q.title || '') : '',
+      q ? ((Number(q.amount_cents) || 0) / 100).toFixed(2).replace('.', ',') : '',
+      String(x.channel || 'sms').toUpperCase()
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'relances-programmees-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast(items.length + ' relance(s) programmée(s) exportée(s).');
+}
+window.exportScheduledCsv = exportScheduledCsv;
+
 
 
 function copyPendingPhones() {
@@ -472,7 +503,7 @@ function pageQuotes() {
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['interesse', 'Intéressés'], ['repondu', 'Avec réponse'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['relancedue', 'Relance due'], ['bientot', 'Expire bientôt'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
   const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'relancedue' ? relanceDue(x) : k === 'repondu' ? avecReponse(x) : k === 'bientot' ? bientot(x) : x.status === k).length;
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}${(() => { const ds = S.quotes.filter(q => q.status === 'signe' && q.sent_on && q.signed_at).map(q => (new Date(q.signed_at) - new Date(q.sent_on)) / 86400000).filter(d => d >= 0); if (!ds.length) return ''; const moy = Math.round(ds.reduce((a, b) => a + b, 0) / ds.length); return ` · délai moyen de signature : ${moy} j`; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="copyPendingQuotes()">Copier les devis à relancer</button><button class="btn" onclick="copyPendingPhones()">Copier les numéros</button><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
+  <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}${(() => { const ds = S.quotes.filter(q => q.status === 'signe' && q.sent_on && q.signed_at).map(q => (new Date(q.signed_at) - new Date(q.sent_on)) / 86400000).filter(d => d >= 0); if (!ds.length) return ''; const moy = Math.round(ds.reduce((a, b) => a + b, 0) / ds.length); return ` · délai moyen de signature : ${moy} j`; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="copyPendingQuotes()">Copier les devis à relancer</button><button class="btn" onclick="copyPendingPhones()">Copier les numéros</button><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn" onclick="exportScheduledCsv()" title="Exporter les relances programmées">Relances (.csv)</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   ${(() => { const due = S.quotes.filter(relanceDue).length; if (!due) return ''; return `<div class="panel" style="margin-bottom:14px;border-color:rgba(245,158,11,.45)"><div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center"><div><div style="font-weight:600">${due} devis avec une relance échue</div><div class="small muted">Ils attendent une relance : ouvre la liste pour les traiter.</div></div><button class="btn" onclick="document.querySelector('[data-filter=relancedue]').click()">Voir la liste</button></div></div>`; })()}
   <div class="q-toolbar">
     <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>

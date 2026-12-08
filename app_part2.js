@@ -300,9 +300,10 @@ function exportQuotesCsv() {
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
+  const avecReponse = x => (S.messages || []).some(m => m.quote_id === x.id && m.direction === 'in');
   const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
-  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
+  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
   if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
@@ -376,8 +377,9 @@ function pageQuotes() {
   const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
   const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
+  const avecReponse = x => (S.messages || []).some(m => m.quote_id === x.id && m.direction === 'in');
   const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
-  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
   if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
@@ -394,8 +396,8 @@ function pageQuotes() {
   });
   const totalSel = list.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
   const pendingSel = list.filter(x => ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
-  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['interesse', 'Intéressés'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['bientot', 'Expire bientôt'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
-  const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'bientot' ? bientot(x) : x.status === k).length;
+  const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['interesse', 'Intéressés'], ['repondu', 'Avec réponse'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['bientot', 'Expire bientôt'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
+  const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'repondu' ? avecReponse(x) : k === 'bientot' ? bientot(x) : x.status === k).length;
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Mes devis</h1><p>${list.length} devis affichés sur ${S.quotes.length} enregistrés${(() => { const enCours = S.quotes.filter(x => x.status !== 'archive' && ['envoye','attente','relance_programmee'].includes(x.status)); const total = enCours.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0); return enCours.length ? ` · ${eur2(total)} en attente de réponse` : ''; })()}${(() => { const ds = S.quotes.filter(q => q.status === 'signe' && q.sent_on && q.signed_at).map(q => (new Date(q.signed_at) - new Date(q.sent_on)) / 86400000).filter(d => d >= 0); if (!ds.length) return ''; const moy = Math.round(ds.reduce((a, b) => a + b, 0) / ds.length); return ` · délai moyen de signature : ${moy} j`; })()}</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="copyPendingQuotes()">Copier les devis à relancer</button><button class="btn" onclick="copyPendingPhones()">Copier les numéros</button><button class="btn" onclick="exportQuotesCsv()">Exporter en CSV</button><button class="btn primary" onclick="quoteModal()">＋ Nouveau devis</button></div></div>
   <div class="q-toolbar">

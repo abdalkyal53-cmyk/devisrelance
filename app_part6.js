@@ -452,6 +452,27 @@ function drShareQuote(id, chan) {
     window.location.href = 'mailto:' + c.email + '?subject=' + encodeURIComponent('Devis ' + (q.number || '') + ' — ' + (co.name || '')) + '&body=' + encodeURIComponent(body);
   }
 }
+/* ---------- Copier le récapitulatif d'un devis ---------- */
+function drCopyQuoteRecap(id) {
+  var q = S.quotes.filter(function (x) { return x.id === id; })[0];
+  if (!q) return;
+  var c = S.clients.filter(function (x) { return x.id === q.client_id; })[0] || {};
+  var co = S.company || {};
+  var lines = [];
+  lines.push('Devis ' + (q.number || '') + (co.name ? ' — ' + co.name : ''));
+  var who = [c.first_name, c.last_name].filter(Boolean).join(' ').trim();
+  lines.push('Client : ' + (who || '—') + (c.phone ? ' (' + c.phone + ')' : ''));
+  if (q.title) lines.push('Chantier : ' + q.title);
+  lines.push('Montant : ' + ((Number(q.amount_cents) || 0) / 100).toFixed(2).replace('.', ',') + ' €');
+  lines.push('Statut : ' + (DR_STATUS_FR[q.status] || q.status || '—'));
+  if (q.sent_on) lines.push('Envoyé le : ' + dt(q.sent_on));
+  if (q.valid_until) lines.push('Valable jusqu\'au : ' + dt(q.valid_until));
+  var nx = nextScheduled(id);
+  if (nx) lines.push('Prochaine relance : ' + dts(nx.send_at) + ' (' + String(nx.channel || '').toUpperCase() + ')');
+  drCopyText(lines.join('\n'), 'Récapitulatif du devis copié.');
+}
+window.drCopyQuoteRecap = drCopyQuoteRecap;
+
 window.drShareQuote = drShareQuote;
 
 

@@ -483,7 +483,7 @@ function pageQuotes() {
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
   const avecReponse = x => (S.messages || []).some(m => m.quote_id === x.id && m.direction === 'in');
   const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
-  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
   if (q) list = list.filter(x => (x.number + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
   if (S.period && S.period !== 'tout') list = list.filter(inPeriod);

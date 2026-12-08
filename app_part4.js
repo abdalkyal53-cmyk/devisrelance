@@ -278,6 +278,7 @@ function openQuote(id) {
         <button class="btn danger" onclick="deleteQuote('${id}')">Supprimer</button>
         <button class="btn" onclick="quoteModal('${id}')">Modifier</button>
         <button class="btn" onclick="drQuoteImage('${id}')">Devis en image</button>
+        <button class="btn" onclick="drCopyQuoteRecap('${id}')">Copier le récapitulatif</button>
         <button class="btn" onclick="drDuplicateQuote('${id}')">Dupliquer</button>
         <button class="btn" onclick="drShareQuote('${id}','wa')">WhatsApp</button>
         <button class="btn" onclick="drShareQuote('${id}','mail')">E-mail</button>

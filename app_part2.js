@@ -194,11 +194,12 @@ function pageDashboard() {
     <div>
       <div class="panel">
         <div class="panel-head"><h2>Vos devis à suivre</h2><a class="small" href="#/quotes" style="color:#3B82F6;font-weight:600">Tout voir</a></div>
-        ${follow.length ? `<table class="stack"><thead><tr><th>Client</th><th>Devis</th><th>Montant</th><th>Prochaine relance</th><th>Statut</th></tr></thead><tbody>
+        ${follow.length ? `<table class="stack"><thead><tr><th>Client</th><th>Devis</th><th>Montant</th><th>Délai</th><th>Prochaine relance</th><th>Statut</th></tr></thead><tbody>
           ${follow.map(q => { const n = nextScheduled(q.id); return `<tr onclick="openQuote('${q.id}')">
             <td data-l="Client"><span class="strong">${esc(quoteClient(q))}</span></td>
             <td data-l="Devis">${esc(q.number)}</td>
             <td data-l="Montant">${eur2(q.amount_cents)}</td>
+            <td data-l="Délai">${(() => { if (!q.sent_on) return '<span class="muted">—</span>'; const d = Math.max(0, Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000)); return `<span class="tag ${d >= 14 ? 'refuse' : d >= 7 ? 'attente' : 'brouillon'}">${d} j</span>`; })()}</td>
             <td data-l="Relance">${n ? `<span style="color:#B45309;font-weight:600">${dts(n.send_at)} · ${n.channel.toUpperCase()}</span>` : '<span class="muted">—</span>'}</td>
             <td data-l="Statut">${tag(q.status)}</td></tr>`; }).join('')}
         </tbody></table>` : `<div class="empty"><h3>Aucun devis à suivre</h3><p>Ajoutez un devis, activez les relances, et il apparaîtra ici.</p><button class="btn primary" style="margin-top:14px" onclick="quoteModal()">Ajouter un devis</button></div>`}

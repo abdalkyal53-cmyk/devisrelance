@@ -194,5 +194,6 @@ async function loadContext() {
 
 const quoteClient = (q) => q.dr_clients ? ((q.dr_clients.first_name || '') + ' ' + (q.dr_clients.last_name || '')).trim() || q.dr_clients.company : '—';
 const nextScheduled = (qid) => S.scheduled.filter(s => s.quote_id === qid).sort((a, b) => a.send_at.localeCompare(b.send_at))[0];
+const relanceDue = (q) => { if (!['envoye','attente','relance_programmee'].includes(q.status)) return false; const n = nextScheduled(q.id); return !!n && new Date(n.send_at).getTime() <= Date.now(); };
 const STATUS_LABEL = { brouillon: 'Brouillon', envoye: 'Envoyé', attente: 'En attente', relance_programmee: 'Relancé', interesse: 'Intéressé', signe: 'Signé', refuse: 'Refusé', expire: 'Expiré', archive: 'Archivé' };
 const tag = (s) => `<span class="tag ${s}">${STATUS_LABEL[s] || s}</span>`;

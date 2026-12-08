@@ -132,6 +132,58 @@ function drCopyDaily() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyDaily = drCopyDaily;
+
+function drPrintWeekly() {
+  var co = S.company || {};
+  var now = new Date();
+  var start = new Date(now.getTime() - 6 * 86400000); start.setHours(0, 0, 0, 0);
+  var inWk = function (d) { return d ? new Date(d).getTime() >= start.getTime() : false; };
+  var rel = S.messages.filter(function (m) { return m.direction === 'out' && inWk(m.created_at); });
+  var rep = S.messages.filter(function (m) { return m.direction === 'in' && inWk(m.created_at); });
+  var signed = S.quotes.filter(function (q) { return q.status === 'signe' && inWk(q.signed_at || q.updated_at); });
+  var amt = signed.reduce(function (a, q) { return a + Number(q.signed_amount_cents || q.amount_cents || 0); }, 0);
+  var PENDING = ['envoye', 'attente', 'relance_programmee', 'interesse'];
+  var pend = S.quotes.filter(function (q) { return PENDING.indexOf(q.status) >= 0; });
+  var pendAmt = pend.reduce(function (a, q) { return a + Number(q.amount_cents || 0); }, 0);
+  var prio = pend.slice().sort(function (a, b) { return String(a.sent_on || '9999').localeCompare(String(b.sent_on || '9999')); }).slice(0, 8);
+  var logo = co.logo_url ? '<img src="' + co.logo_url + '" alt="logo"/>' : '';
+  var rows = prio.map(function (q) {
+    var d = q.sent_on ? Math.max(0, Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000)) : null;
+    var n = nextScheduled(q.id);
+    return '<tr><td>' + esc(quoteClient(q)) + '</td><td>' + esc(q.number || '') + '</td><td class="tr">' + eur2(q.amount_cents) + '</td><td class="tr">' + (d === null ? '\u2014' : d + ' j') + '</td><td>' + (n ? dts(n.send_at) + ' \u00b7 ' + String(n.channel || '').toUpperCase() : '\u2014') + '</td></tr>';
+  }).join('');
+  var doc = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><title>Rapport de la semaine</title>' +
+    '<style>@page{size:A4;margin:16mm}body{font-family:Inter,Arial,Helvetica,sans-serif;color:#0F172A;margin:0;font-size:13px}' +
+    '.head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;padding-bottom:14px;border-bottom:2px solid #172554}' +
+    '.head img{max-height:70px;max-width:200px;object-fit:contain}.co{font-size:12px;color:#475569;margin-top:6px}' +
+    'h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:7px 8px;border-bottom:1px solid #E2E8F0;text-align:left;font-size:12px}' +
+    'th{color:#64748B;font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.04em}.tr{text-align:right}' +
+    '.kpis{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.kpi{flex:1;min-width:110px;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px}' +
+    '.kpi span{display:block;font-size:11px;color:#64748B}.kpi strong{font-size:17px;display:block;margin-top:3px}' +
+    '.foot{margin-top:22px;font-size:10px;color:#8a8a8a;text-align:center}' +
+    '.btn{margin-top:18px;padding:8px 14px;border:1px solid #172554;background:#172554;color:#fff;border-radius:8px;font:inherit;cursor:pointer}' +
+    '@media print{.btn{display:none}}</style></head><body>' +
+    '<div class="head"><div>' + logo + '<div class="co"><strong>' + esc(co.name || 'Mon entreprise') + '</strong><br/>' + esc(co.website || '') + '</div></div>' +
+    '<div style="text-align:right"><h1>Rapport de la semaine</h1><div class="co">du ' + dt(start.toISOString()) + ' au ' + dt(now.toISOString()) + '</div></div></div>' +
+    '<div class="kpis">' +
+    '<div class="kpi"><span>Relances envoy\u00e9es</span><strong>' + rel.length + '</strong></div>' +
+    '<div class="kpi"><span>R\u00e9ponses re\u00e7ues</span><strong>' + rep.length + '</strong></div>' +
+    '<div class="kpi"><span>Devis sign\u00e9s</span><strong>' + signed.length + '</strong></div>' +
+    '<div class="kpi"><span>Montant sign\u00e9</span><strong>' + eur(amt) + '</strong></div>' +
+    '<div class="kpi"><span>En attente</span><strong>' + pend.length + '</strong></div>' +
+    '</div>' +
+    '<p style="margin-top:14px;color:#475569">' + eur(pendAmt) + ' de devis attendent encore une r\u00e9ponse.</p>' +
+    '<h2 style="font-size:14px;margin:18px 0 0">\u00c0 relancer en priorit\u00e9</h2>' +
+    (prio.length ? '<table><thead><tr><th>Client</th><th>N\u00b0</th><th class="tr">Montant</th><th class="tr">D\u00e9lai</th><th>Prochaine relance</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p style="color:#64748B">Aucun devis en attente.</p>') +
+    '<div class="foot">Rapport g\u00e9n\u00e9r\u00e9 le ' + dt(now.toISOString()) + ' \u00b7 DevisRelance</div>' +
+    '<button class="btn" onclick="window.print()">Imprimer / PDF</button>' +
+    '</body></html>';
+  var w = window.open('', '_blank');
+  if (!w) return toast('Autorisez les fen\u00eatres pop-up pour g\u00e9n\u00e9rer le rapport.', true);
+  w.document.open(); w.document.write(doc); w.document.close();
+}
+window.drPrintWeekly = drPrintWeekly;
+
 function pageDashboard() {
   const s = stats();
   const follow = s.pending.slice(0, 6);
@@ -172,6 +224,7 @@ function pageDashboard() {
         <button class="btn dh-cta" onclick="quoteModal()">＋ Nouveau devis</button>
         <a class="btn dh-ghost" href="#/sequences">Voir les relances</a>
         <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button>
+        <button class="btn dh-ghost" onclick="drPrintWeekly()">Rapport de la semaine</button>
       </div>
     </div>
     <div class="dh-side">

@@ -68,6 +68,8 @@ function pageSequences() {
           <div class="small muted" style="line-height:1.5">${esc(st.template)}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm" type="button" title="Monter cette étape" onclick="drMoveStep('${st.id}',-1)">↑</button>
+          <button class="btn sm" type="button" title="Descendre cette étape" onclick="drMoveStep('${st.id}',1)">↓</button>
           <button class="btn sm" onclick="drPreviewStep('${st.id}')">Aperçu</button>
           <button class="btn sm" onclick="stepModal('${st.id}')">Modifier</button>
           <button class="btn sm" onclick="toggleStep('${st.id}')">${st.active ? 'Désactiver' : 'Activer'}</button>

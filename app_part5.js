@@ -96,6 +96,21 @@ async function toggleStep(id) {
   await loadContext(); pageSequences();
 }
 
+async function drMoveStep(id, dir) {
+  const list = S.steps.slice().sort((a, b) => (a.position || 0) - (b.position || 0) || String(a.id).localeCompare(String(b.id)));
+  const i = list.findIndex(x => x.id === id);
+  const j = i + Number(dir);
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  for (let k = 0; k < list.length; k++) {
+    const r = await sb.from('dr_steps').update({ position: k + 1 }).eq('id', list[k].id);
+    if (r.error) return toast(r.error.message, true);
+  }
+  await loadContext();
+  pageSequences();
+  toast('Ordre des étapes mis à jour.');
+}
+
 async function removeStep(id) {
   if (!confirm('Supprimer cette étape de la séquence ?')) return;
   const { error } = await sb.from('dr_steps').delete().eq('id', id);

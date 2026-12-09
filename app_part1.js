@@ -190,6 +190,7 @@ async function loadContext() {
   S.settings = st.data; S.sub = sub.data;
   S.clients = cl.data || []; S.quotes = qs.data || []; S.steps = steps.data || [];
   S.messages = msgs.data || []; S.activities = acts.data || []; S.scheduled = sch.data || [];
+  S.lastSync = new Date().toISOString();
 }
 
 const quoteClient = (q) => q.dr_clients ? ((q.dr_clients.first_name || '') + ' ' + (q.dr_clients.last_name || '')).trim() || q.dr_clients.company : '—';

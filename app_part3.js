@@ -161,7 +161,7 @@ function pageMessages() {
         <td data-l="Canal"><span class="tag ${m.channel === 'sms' ? 'attente' : 'interesse'}">${m.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span></td>
         <td data-l="Message" style="max-width:420px">${esc((m.body || '').slice(0, 90))}${(m.body || '').length > 90 ? '…' : ''}</td>
         <td data-l="Date">${dts(m.created_at)}</td>
-        <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td><td data-l="" class="t-right"><button class="btn sm" onclick="event.stopPropagation();drCopyMsg('${m.id}')">Copier</button></td></tr>`; }).join('')}
+        <td data-l="Statut">${m.status === 'echec' ? `<span class="tag refuse" title="${esc(m.error || '')}">Échec</span>` : `<span class="tag ${m.status === 'envoye' || m.status === 'livre' ? 'signe' : m.status === 'non_configure' ? 'refuse' : 'brouillon'}">${stLabel[m.status] || m.status}</span>`}</td><td data-l="" class="t-right">${(m.status === 'echec' || m.status === 'non_configure') && m.quote_id ? '<button class="btn sm" onclick="event.stopPropagation();drRetryMsg(\'' + m.id + '\')">Renvoyer</button>' : ''}<button class="btn sm" onclick="event.stopPropagation();drCopyMsg('${m.id}')">Copier</button></td></tr>`; }).join('')}
     </tbody></table>` : `<div class="empty"><h3>Aucun message</h3><p>Les SMS et WhatsApp envoyés apparaîtront ici, avec leur statut réel fourni par le prestataire.</p></div>`}
   </div>`;
   $('[data-filter]').forEach(b => b.addEventListener('click', () => { S.filter = b.dataset.filter; renderPage(); }));

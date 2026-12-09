@@ -796,6 +796,16 @@ function drToggleDup() { S.dupOnly = !S.dupOnly; renderPage(); }
 window.drToggleNoPhone = drToggleNoPhone;
 window.drToggleNoEmail = drToggleNoEmail;
 function pageClients() {
+  if (!window.__clientSearchKey) {
+    window.__clientSearchKey = true;
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target || {};
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable) return;
+      const f = document.getElementById('client-search');
+      if (f) { e.preventDefault(); f.focus(); }
+    });
+  }
   const q = (S.cq || '').toLowerCase();
   const caSigne = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
   const caTotal = S.clients.reduce((a, c) => a + caSigne(c.id), 0);

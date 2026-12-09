@@ -639,6 +639,7 @@ function pageQuotes() {
   });
   const totalSel = list.reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
   const pendingSel = list.filter(x => ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((s, x) => s + (Number(x.amount_cents) || 0), 0);
+  const drHasFilters = (S.filter && S.filter !== 'tous') || String(S.q || '').trim() !== '' || (S.period && S.period !== 'tout');
   const filters = [['tous', 'Tous'], ['attente', 'En cours'], ['interesse', 'Intéressés'], ['repondu', 'Avec réponse'], ['retard', 'À relancer'], ['sansrelance', 'Sans relance'], ['relancedue', 'Relance due'], ['cb', 'Rappel dû'], ['sansrappel', 'Sans rappel'], ['bientot', 'Expire bientôt'], ['inactif', 'Sans réponse 14 j+'], ['signe', 'Signés'], ['refuse', 'Refusés'], ['brouillon', 'Brouillons'], ['expire', 'Expirés']].concat(S.quotes.some(x => x.status === 'archive') ? [['archive', 'Archivés']] : []);
   const countFor = k => S.quotes.filter(x => k === 'archive' ? x.status === 'archive' : x.status !== 'archive').filter(x => k === 'tous' || k === 'archive' ? true : k === 'attente' ? attente(x) : k === 'retard' ? retard(x) : k === 'sansrelance' ? sansRelance(x) : k === 'relancedue' ? relanceDue(x) : k === 'repondu' ? avecReponse(x) : k === 'bientot' ? bientot(x) : k === 'inactif' ? stale14(x) : k === 'cb' ? cbDue(x) : k === 'sansrappel' ? sansRappel(x) : x.status === k).length;
   $('#view').innerHTML = `
@@ -646,7 +647,7 @@ function pageQuotes() {
   ${(() => { const due = S.quotes.filter(relanceDue).length; if (!due) return ''; return `<div class="panel" style="margin-bottom:14px;border-color:rgba(245,158,11,.45)"><div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center"><div><div style="font-weight:600">${due} devis avec une relance échue</div><div class="small muted">Ils attendent une relance : ouvre la liste pour les traiter.</div></div><button class="btn" onclick="document.querySelector('[data-filter=relancedue]').click()">Voir la liste</button></div></div>`; })()}
   ${(() => { const stale = S.quotes.filter(x => ['envoye','attente','relance_programmee'].includes(x.status) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 14 * 86400000); if (!stale.length) return ''; const amt = stale.reduce((t, x) => t + (Number(x.amount_cents) || 0), 0); return `<div class="panel" style="margin-bottom:14px"><div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center"><div><div style="font-weight:600">${stale.length} devis sans réponse depuis plus de 14 jours</div><div class="small muted">${eur2(amt)} en jeu — un rappel ferme aide à débloquer la décision.</div></div><button class="btn" data-filter="inactif">Voir ces devis</button></div></div>`; })()}
   <div class="q-toolbar">
-    <div class="filters">${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
+    <div class="filters">${drHasFilters ? '<button class="chip" type="button" onclick="drResetQuoteFilters()" title="Effacer la recherche, le filtre et la période">Réinitialiser</button>' : ''}${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
     <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
     <select class="q-sort" id="quote-period" aria-label="Période">
       <option value="tout"${(S.period || 'tout') === 'tout' ? ' selected' : ''}>Toutes les périodes</option>
@@ -768,6 +769,15 @@ function copyClientPhones() {
   else fallback();
 }
 
+function drResetQuoteFilters() {
+  S.filter = 'tous';
+  S.q = '';
+  S.period = 'tout';
+  const gs = document.getElementById('global-search');
+  if (gs) gs.value = '';
+  renderPage();
+}
+window.drResetQuoteFilters = drResetQuoteFilters;
 function drToggleNoPhone() { S.onlyNoPhone = !S.onlyNoPhone; renderPage(); }
 function drToggleNoEmail() { S.onlyNoEmail = !S.onlyNoEmail; renderPage(); }
 function drToggleRecontact() { S.recontactOnly = !S.recontactOnly; renderPage(); }

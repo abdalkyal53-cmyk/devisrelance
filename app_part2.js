@@ -154,6 +154,22 @@ function drCopyMonth() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyMonth = drCopyMonth;
+function copyCallbackList() {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const list = (S.quotes || []).filter(q => !['signe', 'refuse', 'archive'].includes(q.status) && drCallbackOf(q.id) && drCallbackOf(q.id) <= todayIso)
+    .sort((a, b) => String(drCallbackOf(a.id)).localeCompare(String(drCallbackOf(b.id))));
+  if (!list.length) { toast('Aucun rappel d\'appel à traiter.', true); return; }
+  const lines = list.map(q => {
+    const c = (S.clients || []).find(x => x.id === q.client_id) || {};
+    return '• ' + quoteClient(q) + (c.phone ? ' · ' + c.phone : '') + ' — ' + (q.number || '') + ' — ' + eur2(q.amount_cents || 0) + ' — rappel prévu le ' + dt(drCallbackOf(q.id));
+  });
+  const txt = 'Rappels d\'appel à traiter (' + list.length + ')\n' + lines.join('\n');
+  const done = () => toast(list.length + ' rappel(s) copié(s).');
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); done(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
+}
+window.copyCallbackList = copyCallbackList;
+
 
 
 function drPrintWeekly() {
@@ -330,7 +346,7 @@ function pageDashboard() {
     const todayIso = new Date().toISOString().slice(0, 10);
     const cbs = (S.quotes || []).filter(q => !['signe', 'refuse', 'archive'].includes(q.status) && drCallbackOf(q.id) && drCallbackOf(q.id) <= todayIso);
     if (!cbs.length) return '';
-    return '<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #7C3AED"><span><strong>' + cbs.length + '</strong> rappel(s) d\'appel \u00e0 traiter aujourd\'hui.</span><button class="btn sm" type="button" onclick="drPrintCallSheet()">Ouvrir le plan d\'appels</button></div>';
+    return '<div class="kpi-note" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-left:3px solid #7C3AED"><span><strong>' + cbs.length + '</strong> rappel(s) d\'appel \u00e0 traiter aujourd\'hui.</span><button class="btn sm" type="button" onclick="drPrintCallSheet()">Ouvrir le plan d\'appels</button><button class="btn sm" type="button" onclick="copyCallbackList()">Copier la liste</button></div>';
   })()}
   <div class="stats">
     <div class="stat"><div class="lbl"><span class="stat-ico">${I.quote}</span> Devis envoyés</div><div class="val">${s.sent.length}</div><span class="trend flat">${s.q.filter(q => q.status === 'brouillon').length} brouillon(s)</span></div>

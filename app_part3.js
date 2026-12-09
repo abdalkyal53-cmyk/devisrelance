@@ -48,9 +48,11 @@ function drAgendaIcs() {
   toast(items.length + ' relance(s) exportée(s) au format agenda.');
 }
 function pageSequences() {
+  const actSteps = S.steps.filter(s => s.active).map(s => Number(s.delay_days) || 0).sort((a, b) => a - b);
+  const seqLine = actSteps.length ? actSteps.length + ' message' + (actSteps.length > 1 ? 's' : '') + ', du J+' + actSteps[0] + ' au J+' + actSteps[actSteps.length - 1] + '. Modifiables à tout moment.' : 'Aucune relance active pour le moment.';
   const vars = ['[Prénom]', '[Nom]', '[Entreprise]', '[Numéro]', '[Montant]', '[Date du devis]', '[Chantier]', '[Signature entreprise]'];
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Relances automatiques</h1><p>Quatre messages, du J+2 au J+14. Modifiables à tout moment.</p></div>
+  <div class="page-head"><div><h1>Relances automatiques</h1><p>${seqLine}</p></div>
     <button class="btn primary" onclick="stepModal()">＋ Ajouter une étape</button></div>
   <div class="kpi-note" style="margin-bottom:18px">Les relances s'arrêtent automatiquement dès qu'un devis est signé, refusé, expiré, ou dès que le client répond. Les envois respectent vos horaires (${S.settings?.send_from_hour ?? 9}h–${S.settings?.send_to_hour ?? 19}h${S.settings?.skip_weekend ? ', hors week-end' : ''}).</div>
   ${drAgenda14()}

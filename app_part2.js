@@ -552,10 +552,23 @@ function pageQuotes() {
 }
 
 /* ---------- Clients ---------- */
-function exportClientsCsv() {
+function drClientsForAction() {
   const q = String(S.cq || '').toLowerCase();
-  let list = S.clients || [];
-  if (q) list = list.filter(c => ((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().includes(q));
+  let list = (S.clients || []).slice();
+  if (q) list = list.filter(c => (((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().indexOf(q) > -1));
+  if (S.onlyNoPhone) list = list.filter(c => !c.phone || !String(c.phone).trim());
+  if (S.recontactOnly) list = list.filter(c => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); if (!ds.length) return false; return (Date.now() - new Date(ds[ds.length - 1]).getTime()) > 30 * 86400000; });
+  if (S.dupOnly) {
+    const key = c => { const dg = String(c.phone || '').replace(/[^0-9]/g, ''); return dg.length >= 9 ? dg.slice(-9) : ''; };
+    const counts = {};
+    (S.clients || []).forEach(c => { const k = key(c); if (k) counts[k] = (counts[k] || 0) + 1; });
+    list = list.filter(c => { const k = key(c); return !!k && counts[k] > 1; });
+  }
+  return list;
+}
+
+function exportClientsCsv() {
+  let list = drClientsForAction();
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const rows = [['Nom', 'Entreprise', 'Téléphone', 'E-mail', 'Canal', 'Devis', 'Devis signés', 'Dernier devis', 'CA signé (EUR)', 'En attente (EUR)']];
   list.forEach(c => rows.push([
@@ -583,10 +596,7 @@ function exportClientsCsv() {
 
 
 function copyClientsEmails() {
-  const q = (S.cq || '').toLowerCase();
-  let list = S.clients || [];
-  if (q) list = list.filter(c => (((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().indexOf(q) > -1));
-  if (S.onlyNoPhone) list = list.filter(c => !c.phone || !String(c.phone).trim());
+  let list = drClientsForAction();
   const emails = list.map(c => c.email).filter(Boolean);
   if (!emails.length) { toast('Aucune adresse à copier.', true); return; }
   const text = emails.join('; ');
@@ -606,9 +616,7 @@ function copyClientsEmails() {
 
 
 function copyClientPhones() {
-  const q = (S.cq || '').toLowerCase();
-  let list = S.clients || [];
-  if (q) list = list.filter(c => (((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().indexOf(q) > -1));
+  let list = drClientsForAction();
   const phones = list.map(c => (c.phone || "").trim()).filter(Boolean);
   if (!phones.length) { toast('Aucun numéro à copier.', true); return; }
   const text = phones.join('; ');

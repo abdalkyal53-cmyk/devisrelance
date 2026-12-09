@@ -125,7 +125,9 @@ function drPrintCallSheet() {
     var n = nextScheduled(q.id);
     var due = relanceDue(q);
     var stale = q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000;
-    return due || stale || n;
+    var cb = drCallbackOf(q.id);
+    var cbDue = cb && cb <= new Date().toISOString().slice(0, 10);
+    return due || stale || cbDue || n;
   });
   if (!list.length) { toast("Aucun appel à passer : tous les devis en cours sont à jour."); return; }
   var rows = list.map(function (q) {
@@ -151,7 +153,7 @@ function drPrintCallSheet() {
       '<td class="tr">' + (r.age === null ? '\u2014' : r.age + ' j') + '</td>' +
       '<td>' + (r.n ? dts(r.n.send_at) + ' \u00b7 ' + String(r.n.channel || '').toUpperCase() : '\u2014') +
       (r.late > 0 ? '<div class="late">' + r.late + ' j de retard</div>' : '') +
-      (r.last ? '<div class="ph">dernier envoi : ' + dts(r.last.created_at) + '</div>' : '') + '</td>' +
+      (drCallbackOf(r.q.id) ? '<div class="ph">rappel : ' + dt(drCallbackOf(r.q.id)) + '</div>' : '') + (r.last ? '<div class="ph">dernier envoi : ' + dts(r.last.created_at) + '</div>' : '') + '</td>' +
       '<td class="note"></td></tr>';
   }).join('');
   var doc = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><title>Plan d\u2019appels</title>' +
@@ -232,6 +234,35 @@ function drQuickClient(btn) {
   });
 }
 window.drQuickClient = drQuickClient;
+
+
+/* Rappel d appel personnel sur un devis */
+function drCbKey() { return 'dr_cb_' + ((S.company && S.company.id) || 'na'); }
+function drCallbacks() { try { const o = JSON.parse(localStorage.getItem(drCbKey()) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function drCallbackOf(qid) { const o = drCallbacks(); return o[qid] || ''; }
+function drSaveCallback(qid, dateIso) {
+  const o = drCallbacks();
+  if (dateIso) o[qid] = dateIso; else delete o[qid];
+  try { localStorage.setItem(drCbKey(), JSON.stringify(o)); } catch (e) { toast('Enregistrement impossible sur cet appareil.', true); return; }
+  toast(dateIso ? 'Rappel noté pour le ' + dt(dateIso) + '.' : 'Rappel supprimé.');
+  closeModal(); renderPage();
+}
+function drCallbackModal(qid) {
+  const q = S.quotes.find(x => x.id === qid); if (!q) return;
+  const cur = drCallbackOf(qid);
+  const def = cur || (function () { const d = new Date(); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); })();
+  modal('Rappel d appel — devis ' + esc(q.number), '<div class="field"><label>Me rappeler ce devis le</label><input type="date" id="cb-date" value="' + def + '"/></div>' +
+    '<div class="small muted">Ce rappel est personnel : il apparaît dans le plan d appels à la date choisie. Aucun message n est envoyé au client.</div>',
+    '<button class="btn" onclick="closeModal()">Annuler</button>' + (cur ? '<button class="btn danger" onclick="drSaveCallback(\'' + qid + '\',\'\')">Supprimer</button>' : '') + '<button class="btn primary" id="cb-save">Enregistrer</button>');
+  document.getElementById('cb-save').addEventListener('click', function () {
+    const v = document.getElementById('cb-date').value;
+    if (!v) { toast('Choisissez une date.', true); return; }
+    drSaveCallback(qid, v);
+  });
+}
+window.drCallbackOf = drCallbackOf;
+window.drCallbackModal = drCallbackModal;
+window.drSaveCallback = drSaveCallback;
 
 window.drAdminExport = drAdminExport;
 window.drAdminCopyEmails = drAdminCopyEmails;

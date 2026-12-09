@@ -475,6 +475,31 @@ window.drCopyQuoteRecap = drCopyQuoteRecap;
 
 window.drShareQuote = drShareQuote;
 
+/* Bouton retour en haut */
+(function () {
+  var btn = null;
+  function ensure() {
+    if (btn) return btn;
+    btn = document.createElement('button');
+    btn.id = 'dr-top';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Revenir en haut de la page');
+    btn.innerHTML = '&#8593;';
+    btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    document.body.appendChild(btn);
+    return btn;
+  }
+  function onScroll() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var el2 = ensure();
+    el2.classList.toggle('on', y > 640);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  document.addEventListener('DOMContentLoaded', onScroll);
+  setTimeout(onScroll, 800);
+})();
+
+
 
 /* Aide raccourcis clavier */
 function drShortcutsModal() {

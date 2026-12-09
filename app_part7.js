@@ -116,6 +116,72 @@ function drAdminFilter(q) {
   });
 }
 
+
+/* Plan d'appels : fiche imprimable des devis à appeler aujourd'hui */
+function drPrintCallSheet() {
+  var PENDING = ['envoye', 'attente', 'relance_programmee', 'interesse'];
+  var list = (S.quotes || []).filter(function (q) {
+    if (PENDING.indexOf(q.status) < 0) return false;
+    var n = nextScheduled(q.id);
+    var due = relanceDue(q);
+    var stale = q.sent_on && (Date.now() - new Date(q.sent_on).getTime()) > 7 * 86400000;
+    return due || stale || n;
+  });
+  if (!list.length) { toast("Aucun appel à passer : tous les devis en cours sont à jour."); return; }
+  var rows = list.map(function (q) {
+    var c = (S.clients || []).find(function (x) { return x.id === q.client_id; }) || {};
+    var n = nextScheduled(q.id);
+    var late = n ? Math.max(0, Math.floor((Date.now() - new Date(n.send_at).getTime()) / 86400000)) : 0;
+    var age = q.sent_on ? Math.max(0, Math.floor((Date.now() - new Date(q.sent_on).getTime()) / 86400000)) : null;
+    var last = (S.messages || []).filter(function (m) { return m.quote_id === q.id && m.direction === 'out'; })
+      .sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); })[0];
+    return { q: q, c: c, n: n, late: late, age: age, last: last };
+  }).sort(function (a, b) {
+    return (b.late - a.late) || ((Number(b.q.amount_cents) || 0) - (Number(a.q.amount_cents) || 0));
+  });
+  var total = rows.reduce(function (s2, r) { return s2 + (Number(r.q.amount_cents) || 0); }, 0);
+  var co = S.company || {};
+  var logo = co.logo_url ? '<img src="' + esc(co.logo_url) + '" alt="logo"/>' : '';
+  var body = rows.map(function (r) {
+    return '<tr><td class="cb">&#9744;</td>' +
+      '<td><strong>' + esc(quoteClient(r.q)) + '</strong>' +
+      (r.c.phone ? '<div class="ph">' + esc(r.c.phone) + '</div>' : '<div class="ph no">t\u00e9l\u00e9phone manquant</div>') + '</td>' +
+      '<td>' + esc(r.q.number || '') + '<div class="ph">' + esc(r.q.title || '\u2014') + '</div></td>' +
+      '<td class="tr">' + eur2(r.q.amount_cents) + '</td>' +
+      '<td class="tr">' + (r.age === null ? '\u2014' : r.age + ' j') + '</td>' +
+      '<td>' + (r.n ? dts(r.n.send_at) + ' \u00b7 ' + String(r.n.channel || '').toUpperCase() : '\u2014') +
+      (r.late > 0 ? '<div class="late">' + r.late + ' j de retard</div>' : '') +
+      (r.last ? '<div class="ph">dernier envoi : ' + dts(r.last.created_at) + '</div>' : '') + '</td>' +
+      '<td class="note"></td></tr>';
+  }).join('');
+  var doc = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"/><title>Plan d\u2019appels</title>' +
+    '<style>@page{size:A4;margin:14mm}body{font-family:Inter,Arial,Helvetica,sans-serif;color:#0F172A;margin:0;font-size:12.5px}' +
+    '.head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;padding-bottom:12px;border-bottom:2px solid #172554}' +
+    '.head img{max-height:64px;max-width:190px;object-fit:contain}.co{font-size:11.5px;color:#475569;margin-top:6px}' +
+    'h1{font-size:19px;margin:0}table{width:100%;border-collapse:collapse;margin-top:12px}' +
+    'th,td{padding:9px 8px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top;font-size:11.5px}' +
+    'th{color:#64748B;font-weight:600;text-transform:uppercase;font-size:9.5px;letter-spacing:.04em}' +
+    '.tr{text-align:right;white-space:nowrap}.cb{width:16px;font-size:15px;color:#64748B}.note{border-left:1px solid #E2E8F0;width:24%}' +
+    '.ph{font-size:10.5px;color:#64748B;margin-top:2px}.ph.no{color:#B45309}.late{font-size:10.5px;color:#DC2626;font-weight:600;margin-top:2px}' +
+    '.sum{margin-top:12px;font-size:12px;color:#334155}.foot{margin-top:20px;font-size:9.5px;color:#94A3B8;text-align:center}' +
+    '.btn{margin-top:16px;padding:8px 14px;border:1px solid #172554;background:#172554;color:#fff;border-radius:8px;font:inherit;cursor:pointer}' +
+    '@media print{.btn{display:none}tr{page-break-inside:avoid}}</style></head><body>' +
+    '<div class="head"><div>' + logo + '<div class="co"><strong>' + esc(co.name || 'Mon entreprise') + '</strong>' +
+    (co.website ? '<br/>' + esc(co.website) : '') + '</div></div>' +
+    '<div style="text-align:right"><h1>Plan d\u2019appels</h1><div class="co">' + dt(new Date().toISOString()) +
+    ' \u00b7 ' + rows.length + ' appel(s)</div></div></div>' +
+    '<table><thead><tr><th></th><th>Client</th><th>Devis</th><th class="tr">Montant</th><th class="tr">Sans r\u00e9ponse</th><th>Relance</th><th>Notes</th></tr></thead><tbody>' + body + '</tbody></table>' +
+    '<div class="sum"><strong>' + eur2(total) + '</strong> en jeu \u00b7 cochez chaque appel effectu\u00e9 et notez la suite \u00e0 donner.</div>' +
+    '<div class="foot">' + esc(co.name || '') + ' \u00b7 document interne, non contractuel</div>' +
+    '<button class="btn" onclick="window.print()">Imprimer</button></body></html>';
+  var w = window.open('', '_blank');
+  if (!w) { toast('Autorisez les fen\u00eatres pop-up pour imprimer le plan d\u2019appels.', true); return; }
+  w.document.write(doc);
+  w.document.close();
+  toast(rows.length + ' appel(s) dans le plan.');
+}
+window.drPrintCallSheet = drPrintCallSheet;
+
 window.drAdminExport = drAdminExport;
 window.drAdminCopyEmails = drAdminCopyEmails;
 window.drAdminFilter = drAdminFilter;

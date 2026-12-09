@@ -236,7 +236,7 @@ function pageStats() {
     <div class="stat"><div class="lbl">${I.chart} Montant signé</div><div class="val">${eur(signedAmount)}</div></div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h2>Devis envoyés et signés</h2><span class="small muted">6 derniers mois</span></div>
+    <div class="panel-head"><h2>Devis envoyés et signés</h2><div class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><span class="small muted" style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(180deg,#FF7A66,#F0473A)"></i>Envoyés</span><span class="small muted" style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.32)"></i>Signés</span><span class="small muted">6 derniers mois</span></div></div>
     <div class="bar-chart" style="height:220px">
       ${monthSeries().map(m => `<div class="bar-wrap"><div style="display:flex;gap:4px;align-items:flex-end;height:100%;width:100%;justify-content:center">
         <div class="bar" style="height:${Math.round(m.sent / max * 100)}%"></div>

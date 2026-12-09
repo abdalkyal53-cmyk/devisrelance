@@ -267,6 +267,7 @@ function pageStats() {
     <p class="small muted" style="margin:6px 0 0">Délai moyen de réponse client : <strong>${avgRespDays === null ? '—' : avgRespDays + ' jour(s)'}</strong>${repliedQ.length ? ' · ' + repliedQ.length + ' devis avec réponse datée' : ''}</p>
     <p class="small muted" style="margin:6px 0 0">Délai moyen de signature : <strong>${avgSignDays === null ? '—' : avgSignDays + ' jour(s)'}</strong></p>
     <p class="small muted" style="margin:6px 0 0">Panier moyen signé : <strong>${s.signed.length ? eur2(Math.round(signedAmount / s.signed.length)) : '—'}</strong>${s.signed.length ? ' · ' + s.signed.length + ' devis signé(s)' : ''}</p>
+    <p class="small muted" style="margin:6px 0 0">${(() => { const decided = S.quotes.filter(q => q.status === 'signe' || q.status === 'refuse').length; const w = S.quotes.filter(q => q.status === 'signe').length; return 'Taux d’acceptation : <strong>' + (decided ? Math.round(w / decided * 100) + ' %' : '—') + '</strong>' + (decided ? ' · ' + w + ' signé(s) sur ' + decided + ' décision(s)' : ' · aucune décision enregistrée'); })()}</p>
   </div>`;
 }
 

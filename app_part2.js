@@ -368,8 +368,9 @@ function exportQuotesCsv() {
   const sansRelance = x => attente(x) && !nextScheduled(x.id);
   const avecReponse = x => (S.messages || []).some(m => m.quote_id === x.id && m.direction === 'in');
   const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
+  const stale14 = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 14 * 86400000;
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
-  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : x.status === S.filter);
+  if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : S.filter === 'inactif' ? stale14(x) : x.status === S.filter);
   if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
   const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
   if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
@@ -431,12 +432,12 @@ window.exportScheduledCsv = exportScheduledCsv;
 
 
 function copyPendingPhones() {
-  const list = (S.quotes || []).filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
+  const list = drQuotesForAction().filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
   const phones = list.map(q => { const c = (S.clients || []).find(x => x.id === q.client_id); return c && c.phone ? c.phone.trim() : ''; }).filter(Boolean);
-  if (!phones.length) { toast('Aucun numéro à copier.', true); return; }
+  if (!phones.length) { toast('Aucun numéro dans cette sélection.', true); return; }
   const unique = phones.filter((p, i) => phones.indexOf(p) === i);
   const text = unique.join('; ');
-  const ok = function () { toast(unique.length + ' numéro(s) copié(s).'); };
+  const ok = function () { toast(unique.length + ' numéro(s) copié(s) (filtres appliqués).'); };
   const fallback = function () {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -450,11 +451,28 @@ function copyPendingPhones() {
   else fallback();
 }
 
+function drQuotesForAction() {
+  const q = String(S.q || '').toLowerCase();
+  const attente = x => ['envoye', 'attente', 'relance_programmee'].includes(x.status);
+  const retard = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 7 * 86400000;
+  const sansRelance = x => attente(x) && !nextScheduled(x.id);
+  const avecReponse = x => (S.messages || []).some(m => m.quote_id === x.id && m.direction === 'in');
+  const bientot = x => { if (!attente(x) || !x.valid_until) return false; const d = Math.ceil((new Date(x.valid_until).getTime() - Date.now()) / 86400000); return isFinite(d) && d >= 0 && d <= 7; };
+  const stale14 = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 14 * 86400000;
+  let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
+  if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : S.filter === 'inactif' ? stale14(x) : x.status === S.filter);
+  if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  if (S.period && S.period !== 'tout') {
+    list = list.filter(x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') return new Date(x.created_at || x.sent_on || 0).getTime() >= Date.now() - 30 * 86400000; if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; });
+  }
+  return list;
+}
+
 function copyPendingQuotes() {
-  const list = (S.quotes || []).filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
-  if (!list.length) { toast('Aucun devis en attente.', true); return; }
+  const list = drQuotesForAction().filter(q => ['envoye', 'attente', 'relance_programmee'].includes(q.status));
+  if (!list.length) { toast('Aucun devis en attente dans cette sélection.', true); return; }
   const text = list.map(q => (q.number || '') + ' — ' + quoteClient(q) + ' — ' + eur2(q.amount_cents || 0) + ' — envoyé le ' + (q.sent_on ? dt(q.sent_on) : 'n/a')).join('\n');
-  const ok = function () { toast(list.length + ' devis copié(s).'); };
+  const ok = function () { toast(list.length + ' devis copié(s) (filtres appliqués).'); };
   const fallback = function () {
     const ta = document.createElement('textarea');
     ta.value = text;

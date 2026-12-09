@@ -476,6 +476,24 @@ window.drCopyQuoteRecap = drCopyQuoteRecap;
 window.drShareQuote = drShareQuote;
 
 
+/* Aide raccourcis clavier */
+function drShortcutsModal() {
+  var rows = [
+    ['N', 'Nouveau devis'],
+    ['C', 'Nouveau client'],
+    ['/', 'Rechercher dans la liste'],
+    ['?', 'Afficher ces raccourcis'],
+    ['Echap', 'Fermer la fenetre ouverte']
+  ];
+  var html = rows.map(function (r) {
+    return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #F1F5F9"><span class="small">' + r[1] + '</span><kbd style="font-family:inherit;font-size:12px;font-weight:600;padding:2px 8px;border:1px solid #E2E8F0;border-radius:6px;background:#F8FAFC;color:#0F172A">' + r[0] + '</kbd></div>';
+  }).join('');
+  modal('Raccourcis clavier',
+    '<p class="small muted" style="margin:0 0 10px">Disponibles quand aucune fenetre n\u2019est ouverte et quand le curseur n\u2019est pas dans un champ.</p>' + html,
+    '<button class="btn primary" type="button" onclick="closeModal()">Fermer</button>');
+}
+window.drShortcutsModal = drShortcutsModal;
+
 /* Fermer les fenetres avec la touche Echap */
 document.addEventListener('keydown', function (e) {
   var root = document.getElementById('modal-root');
@@ -485,6 +503,7 @@ document.addEventListener('keydown', function (e) {
   var t = e.target || {};
   var tag = String(t.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+  if (e.key === '?') { e.preventDefault(); drShortcutsModal(); return; }
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); quoteModal(); return; }
   if (e.key === 'c' || e.key === 'C') { e.preventDefault(); clientModal(); return; }
   if (e.key === '/') {

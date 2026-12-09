@@ -224,6 +224,7 @@ function pageStats() {
     const sentAmt = S.quotes.filter(q => (q.sent_on || q.created_at || '').slice(0, 7) === k).reduce((a, q) => a + Number(q.amount_cents || 0), 0);
     return { k, lab, sent: sentN, sentAmt, signed: sg.length, rate: sentN ? Math.round(sg.length / sentN * 100) : 0, amt };
   });
+  const mTot = mRows.reduce((a, m) => ({ sent: a.sent + m.sent, signed: a.signed + m.signed, sentAmt: a.sentAmt + m.sentAmt, amt: a.amt + m.amt }), { sent: 0, signed: 0, sentAmt: 0, amt: 0 });
   $('#view').innerHTML = `
   <div class="page-head"><div><h1>Statistiques</h1><p>Ce que vos relances rapportent réellement.</p></div><div class="row" style="gap:8px"><button class="btn" onclick="drExportStatsCsv()">Exporter le détail mensuel</button></div></div>
   <div class="kpi-note" style="margin-bottom:18px">Votre abonnement DevisRelance vous a permis de suivre <strong>${eur(followed)}</strong> de devis et de récupérer <strong>${eur(s.recovered)}</strong> de chantiers signés après relance. L'attribution retenue est stricte : seuls les devis signés ayant reçu au moins une relance envoyée sont comptés comme récupérés.</div>
@@ -246,7 +247,9 @@ function pageStats() {
     <div class="panel-head"><h2>Détail mensuel</h2><span class="small muted">devis envoyés, signés et montants</span></div>
     <table><thead><tr><th>Mois</th><th class="t-right">Envoyés</th><th class="t-right">Signés</th><th class="t-right">Taux</th><th class="t-right">Montant envoyé</th><th class="t-right">Montant signé</th></tr></thead><tbody>
       ${mRows.map(m => `<tr><td>${esc(m.lab)}</td><td class="t-right">${m.sent}</td><td class="t-right">${m.signed}</td><td class="t-right">${m.sent ? m.rate + ' %' : '—'}</td><td class="t-right">${m.sentAmt ? eur(m.sentAmt) : '—'}</td><td class="t-right strong" style="color:${m.amt ? '#16A34A' : 'inherit'}">${m.amt ? eur(m.amt) : '—'}</td></tr>`).join('')}
-    </tbody></table>
+    </tbody>
+    <tfoot><tr style="border-top:2px solid rgba(0,0,0,0.18);background:rgba(0,0,0,0.03)"><td class="strong">Total 6 mois</td><td class="t-right strong">${mTot.sent}</td><td class="t-right strong">${mTot.signed}</td><td class="t-right strong">${mTot.sent ? Math.round(mTot.signed / mTot.sent * 100) + ' %' : '—'}</td><td class="t-right strong">${mTot.sentAmt ? eur(mTot.sentAmt) : '—'}</td><td class="t-right strong" style="color:${mTot.amt ? '#16A34A' : 'inherit'}">${mTot.amt ? eur(mTot.amt) : '—'}</td></tr></tfoot>
+    </table>
     <p class="small muted" style="margin:12px 0 0">Mois en cours inclus. Les montants signés utilisent le montant signé du devis, sinon son montant initial.</p>
   </div>
   <div class="panel">

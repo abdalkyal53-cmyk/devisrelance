@@ -233,7 +233,7 @@ function pageStats() {
     <div class="stat"><div class="lbl">${I.quote} Devis envoyés</div><div class="val">${s.sent.length}</div></div>
     <div class="stat"><div class="lbl">${I.send} Relances effectuées</div><div class="val">${relances}</div></div>
     <div class="stat"><div class="lbl">${I.check} Taux de transformation</div><div class="val">${s.conv} %</div></div>
-    <div class="stat"><div class="lbl">${I.chart} Montant signé</div><div class="val">${eur(signedAmount)}</div></div>
+    <div class="stat"><div class="lbl">${I.chart} Montant signé</div><div class="val">${eur(signedAmount)}</div>${s.signed.length ? `<div class="small muted" style="margin-top:2px">${eur(Math.round(signedAmount / s.signed.length))} en moyenne par devis signé</div>` : ''}</div>
   </div>
   <div class="panel">
     <div class="panel-head"><h2>Devis envoyés et signés</h2><div class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><span class="small muted" style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(180deg,#FF7A66,#F0473A)"></i>Envoyés</span><span class="small muted" style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.32)"></i>Signés</span><span class="small muted">6 derniers mois</span></div></div>

@@ -148,7 +148,7 @@ function pageMessages() {
   if (q) list = list.filter(m => { const c = S.clients.find(x => x.id === m.client_id); return ((m.body || '') + ' ' + (m.to_number || '') + ' ' + (c ? ((c.first_name || '') + ' ' + (c.last_name || '')) : '')).toLowerCase().includes(q); });
   const stLabel = { programme: 'Programmé', envoye: 'Envoyé', livre: 'Livré', echec: 'Échec', reponse: 'Réponse reçue', non_configure: 'Prestataire non connecté' };
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)</p></div><div class="row" style="gap:8px;flex-wrap:wrap">${S.messages.length ? `<button class="btn" onclick="exportMessagesCsv()">Exporter en CSV</button>` : ''}</div></div>
+  <div class="page-head"><div><h1>Historique des messages</h1><p>${S.messages.length} message(s)${(S.filter !== 'tous' || S.q) ? ' · ' + list.length + ' affiché(s)' : ''}</p></div><div class="row" style="gap:8px;flex-wrap:wrap">${S.messages.length ? `<button class="btn" onclick="exportMessagesCsv()">Exporter en CSV</button>` : ''}</div></div>
   <div class="q-toolbar">
   <div class="filters">${[['tous', 'Tous'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['echec', 'Échecs'], ['programme', 'Programmés']].map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
   <div class="q-search">${I.search}<input id="msg-search" placeholder="Rechercher un message, un numéro, un client" value="${esc(S.q || '')}"/></div>

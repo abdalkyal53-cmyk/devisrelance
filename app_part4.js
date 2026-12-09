@@ -305,7 +305,7 @@ function openQuote(id) {
         ${['signe', 'refuse', 'archive', 'interesse', 'brouillon'].includes(q.status) ? '' : `<button class="btn" onclick="markInterested('${id}')">Marquer comme intéressé</button>`}
         ${q.status !== 'signe' ? `<button class="btn" onclick="markRefused('${id}')">Marquer comme refusé</button>
         <button class="btn primary" onclick="markSigned('${id}')">Marquer comme signé</button>` : ''}
-        ${['signe','refuse','expire','archive'].includes(q.status) ? '' : `<button class="btn primary" onclick="sendNow('${id}')">Relancer maintenant</button><button class="btn" onclick="drDuplicateQuote('${id}')">Dupliquer</button>`}`);
+        ${['signe','refuse','expire','archive'].includes(q.status) ? '' : `<button class="btn primary" onclick="sendNow('${id}')">Relancer maintenant</button>`}`);
 }
 
 function stepModal(id) {

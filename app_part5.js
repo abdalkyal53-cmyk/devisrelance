@@ -247,6 +247,24 @@ function drNetInit() {
 }
 window.drNetInit = drNetInit;
 
+/* ---------- Synchro manuelle ---------- */
+async function drManualSync() {
+  const b = document.getElementById('dr-sync');
+  if (b) b.classList.add('spin');
+  try {
+    await loadContext();
+    S.lastSync = new Date().toISOString();
+    renderPage();
+    if (b) b.title = 'Dernière synchro : ' + new Date(S.lastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' · Cliquer pour actualiser';
+    toast('Données actualisées.');
+  } catch (e) {
+    toast('Synchronisation impossible pour le moment.', true);
+  } finally {
+    setTimeout(function () { if (b) b.classList.remove('spin'); }, 600);
+  }
+}
+window.drManualSync = drManualSync;
+
 /* ---------- Boot ---------- */
 async function boot() {
   if (typeof drNetInit === 'function') drNetInit();

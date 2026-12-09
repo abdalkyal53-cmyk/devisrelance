@@ -771,6 +771,33 @@ function copyClientPhones() {
   else fallback();
 }
 
+function copyClientsList() {
+  const list = drClientsForAction();
+  if (!list.length) { toast('Aucun client à copier.', true); return; }
+  const line = function (c) {
+    const name = (((c.first_name || '') + ' ' + (c.last_name || '')).trim()) || c.company || 'Client';
+    const extra = [];
+    if (c.company && String(c.company).trim() && String(c.company).trim() !== name) extra.push(String(c.company).trim());
+    if (c.phone && String(c.phone).trim()) extra.push(String(c.phone).trim());
+    if (c.email && String(c.email).trim()) extra.push(String(c.email).trim());
+    return name + (extra.length ? ' — ' + extra.join(' · ') : '');
+  };
+  const text = list.map(line).join('\n');
+  const ok = function () { toast(list.length + ' client(s) copié(s).'); };
+  const fallback = function () {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    ok();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  else fallback();
+}
+window.copyClientsList = copyClientsList;
+
 function drResetQuoteFilters() {
   S.filter = 'tous';
   S.q = '';
@@ -832,7 +859,7 @@ function pageClients() {
     return (((a.last_name || '') + ' ' + (a.first_name || '') + ' ' + (a.company || '')).trim()).localeCompare((((b.last_name || '') + ' ' + (b.first_name || '') + ' ' + (b.company || '')).trim()), 'fr');
   });
   $('#view').innerHTML = `
-  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${S.clients.filter(c => !c.phone || !String(c.phone).trim()).length ? ' · ' + S.clients.filter(c => !c.phone || !String(c.phone).trim()).length + ' sans téléphone' : ''}${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}${attenteTotal ? ` · ${eur2(attenteTotal)} en attente de réponse` : ''}</p>${(() => { const n = S.clients.filter(c => !c.phone || !String(c.phone).trim()).length; return n ? `<button class="chip ${S.onlyNoPhone ? 'on' : ''}" type="button" onclick="drToggleNoPhone()" style="margin-top:8px" title="Afficher uniquement les fiches sans numéro">Sans téléphone · ${n}</button>` : ''; })()}${(() => { const n = S.clients.filter(recontact).length; return n ? `<button class="chip ${S.recontactOnly ? 'on' : ''}" type="button" onclick="drToggleRecontact()" style="margin-top:8px;margin-left:8px" title="Clients dont le dernier devis envoyé date de plus de 30 jours">À recontacter · ${n}</button>` : ''; })()}${(() => { const n = S.clients.filter(c => !c.email || !String(c.email).trim()).length; return n ? `<button class="chip ${S.onlyNoEmail ? 'on' : ''}" type="button" onclick="drToggleNoEmail()" style="margin-top:8px;margin-left:8px" title="Afficher uniquement les fiches sans e-mail">Sans e-mail · ${n}</button>` : ''; })()}${dupCount ? `<button class="chip ${S.dupOnly ? 'on' : ''}" type="button" onclick="drToggleDup()" style="margin-top:8px;margin-left:8px" title="Clients partageant le même numéro de téléphone">Doublons · ${dupCount}</button>` : ''}</div><div class="q-search" style="margin-right:auto">${I.search}<input id="client-search" placeholder="Filtrer par nom, entreprise, téléphone" value="${esc(S.cq || '')}"/></div>${((S.cq || '').trim() || S.onlyNoPhone || S.recontactOnly || S.onlyNoEmail || S.dupOnly) ? '<button class="btn" type="button" onclick="drResetClientFilters()" title="Effacer la recherche et les filtres clients">Réinitialiser</button>' : ''}<div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="attente"${csort === 'attente' ? ' selected' : ''}>Montant en attente</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="copyClientsEmails()">Copier les e-mails</button><button class="btn" onclick="copyClientPhones()">Copier les téléphones</button><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button><button class="btn" onclick="drShortcutsModal()" title="Raccourcis clavier">Raccourcis</button></div></div>
+  <div class="page-head"><div><h1>Clients</h1><p>${S.clients.length} client(s) enregistré(s)${S.clients.filter(c => !c.phone || !String(c.phone).trim()).length ? ' · ' + S.clients.filter(c => !c.phone || !String(c.phone).trim()).length + ' sans téléphone' : ''}${caTotal ? ` · ${eur2(caTotal)} de CA signé` : ''}${attenteTotal ? ` · ${eur2(attenteTotal)} en attente de réponse` : ''}</p>${(() => { const n = S.clients.filter(c => !c.phone || !String(c.phone).trim()).length; return n ? `<button class="chip ${S.onlyNoPhone ? 'on' : ''}" type="button" onclick="drToggleNoPhone()" style="margin-top:8px" title="Afficher uniquement les fiches sans numéro">Sans téléphone · ${n}</button>` : ''; })()}${(() => { const n = S.clients.filter(recontact).length; return n ? `<button class="chip ${S.recontactOnly ? 'on' : ''}" type="button" onclick="drToggleRecontact()" style="margin-top:8px;margin-left:8px" title="Clients dont le dernier devis envoyé date de plus de 30 jours">À recontacter · ${n}</button>` : ''; })()}${(() => { const n = S.clients.filter(c => !c.email || !String(c.email).trim()).length; return n ? `<button class="chip ${S.onlyNoEmail ? 'on' : ''}" type="button" onclick="drToggleNoEmail()" style="margin-top:8px;margin-left:8px" title="Afficher uniquement les fiches sans e-mail">Sans e-mail · ${n}</button>` : ''; })()}${dupCount ? `<button class="chip ${S.dupOnly ? 'on' : ''}" type="button" onclick="drToggleDup()" style="margin-top:8px;margin-left:8px" title="Clients partageant le même numéro de téléphone">Doublons · ${dupCount}</button>` : ''}</div><div class="q-search" style="margin-right:auto">${I.search}<input id="client-search" placeholder="Filtrer par nom, entreprise, téléphone" value="${esc(S.cq || '')}"/></div>${((S.cq || '').trim() || S.onlyNoPhone || S.recontactOnly || S.onlyNoEmail || S.dupOnly) ? '<button class="btn" type="button" onclick="drResetClientFilters()" title="Effacer la recherche et les filtres clients">Réinitialiser</button>' : ''}<div class="row" style="gap:8px;flex-wrap:wrap"><select class="q-sort" id="client-sort" aria-label="Trier les clients" onchange="try{localStorage.setItem('dr_csort',this.value)}catch(e){};renderPage()"><option value="nom"${csort === 'nom' ? ' selected' : ''}>Nom (A-Z)</option><option value="attente"${csort === 'attente' ? ' selected' : ''}>Montant en attente</option><option value="ca"${csort === 'ca' ? ' selected' : ''}>CA signé décroissant</option><option value="recent"${csort === 'recent' ? ' selected' : ''}>Dernier devis</option></select><button class="btn" onclick="copyClientsList()" title="Copier nom, entreprise, téléphone et e-mail des clients affichés">Copier la liste affichée</button><button class="btn" onclick="copyClientsEmails()">Copier les e-mails</button><button class="btn" onclick="copyClientPhones()">Copier les téléphones</button><button class="btn" onclick="exportClientsCsv()">Exporter en CSV</button><button class="btn primary" onclick="clientModal()">＋ Nouveau client</button><button class="btn" onclick="drShortcutsModal()" title="Raccourcis clavier">Raccourcis</button></div></div>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Nom</th><th>Entreprise</th><th>Téléphone</th><th>E-mail</th><th>Canal</th><th>Devis</th><th>Dernier devis</th><th>CA signé</th><th>En attente</th><th></th></tr></thead><tbody>
       ${list.map(c => { const n = S.quotes.filter(x => x.client_id === c.id).length;

@@ -471,6 +471,11 @@ function drCopyQuoteRecap(id) {
   if (nx) lines.push('Prochaine relance : ' + dts(nx.send_at) + ' (' + String(nx.channel || '').toUpperCase() + ')');
   drCopyText(lines.join('\n'), 'Récapitulatif du devis copié.');
 }
+function drCopyQuoteNumber(id) {
+  const q = S.quotes.filter(function (x) { return x.id === id; })[0];
+  if (!q || !q.number) return;
+  drCopyText(String(q.number), 'N° de devis copié.');
+}
 window.drCopyQuoteRecap = drCopyQuoteRecap;
 
 window.drShareQuote = drShareQuote;

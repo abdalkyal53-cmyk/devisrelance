@@ -215,8 +215,41 @@ async function drStartQuote(id) {
   closeModal(); await loadContext(); renderPage();
 }
 
+/* ---------- Veille réseau (hors ligne) ---------- */
+function drNetBar() {
+  let el = document.getElementById('dr-netbar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dr-netbar';
+    el.className = 'dr-netbar';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="dr-net-dot"></span><span class="dr-net-txt">Hors ligne — les enregistrements et les relances échoueront jusqu&rsquo;au retour du réseau.</span>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function drNetSync() {
+  const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const el = drNetBar();
+  el.classList.toggle('on', off);
+  document.documentElement.classList.toggle('dr-offline', off);
+}
+function drNetInit() {
+  if (window.__drNetReady) { drNetSync(); return; }
+  window.__drNetReady = true;
+  window.addEventListener('offline', function () { drNetSync(); });
+  window.addEventListener('online', async function () {
+    drNetSync();
+    toast('Connexion rétablie.');
+    if (S.session) { try { await loadContext(); renderPage(); } catch (e) { } }
+  });
+  drNetSync();
+}
+window.drNetInit = drNetInit;
+
 /* ---------- Boot ---------- */
 async function boot() {
+  if (typeof drNetInit === 'function') drNetInit();
   if (typeof drAdminBoot === 'function' && drAdminBoot()) return;
   if (typeof drAdminBootClean === 'function') drAdminBootClean();
   const sess = await sb.auth.getSession();

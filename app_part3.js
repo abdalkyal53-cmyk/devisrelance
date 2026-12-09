@@ -255,7 +255,7 @@ function pageStats() {
   <div class="panel">
     <div class="panel-head"><h2>Encours par ancienneté</h2><span class="small muted">devis sans réponse, selon la date d'envoi</span></div>
     <table><tbody>
-      ${ageBuckets.map(b => `<tr><td>${b.lab}</td><td class="t-right">${b.n}</td><td class="t-right strong">${b.amt ? eur2(b.amt) : '—'}</td><td style="width:34%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(b.amt / ageMax * 100)}%;background:${b.lab === 'Plus de 30 j' ? '#DC2626' : '#3B82F6'}"></div></div></td></tr>`).join('')}
+      ${ageBuckets.map(b => `<tr><td>${b.lab}</td><td class="t-right">${b.n}</td><td class="t-right strong">${b.amt ? eur2(b.amt) + ' <span class="small muted">· ' + Math.round(b.amt / Math.max(1, pendingAmount) * 100) + ' %</span>' : '—'}</td><td style="width:34%"><div style="height:8px;border-radius:99px;background:#EEF2F7;overflow:hidden"><div style="height:100%;width:${Math.round(b.amt / ageMax * 100)}%;background:${b.lab === 'Plus de 30 j' ? '#DC2626' : '#3B82F6'}"></div></div></td></tr>`).join('')}
     </tbody></table>
     <p class="small muted" style="margin:12px 0 0">Total en attente : <strong>${eur(pendingAmount)}</strong> sur ${pendingQuotes.length} devis. Les devis sans date d'envoi ne sont pas comptés dans les tranches.</p>
   </div>

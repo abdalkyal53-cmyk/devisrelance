@@ -936,3 +936,8 @@ html[data-fb="3"] .btn.primary{border:2px solid #000;box-shadow:0 6px 0 -1px rgb
 @keyframes dr-net-pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @media(max-width:760px){.dr-netbar{bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:12.5px;padding:10px 13px;border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.dr-netbar{transition:none}.dr-net-dot{animation:none}}
+
+/* ---------- Bouton de synchronisation ---------- */
+.icon-btn.spin svg{animation:dr-spin .9s linear infinite}
+@keyframes dr-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.icon-btn.spin svg{animation:none}}

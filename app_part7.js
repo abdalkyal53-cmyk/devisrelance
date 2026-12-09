@@ -182,6 +182,17 @@ function drPrintCallSheet() {
 }
 window.drPrintCallSheet = drPrintCallSheet;
 
+
+/* Renvoyer une relance dont l envoi a echoue */
+async function drRetryMsg(mid) {
+  const m = (S.messages || []).find(x => x.id === mid);
+  if (!m) return;
+  if (!m.quote_id || !(S.quotes || []).some(q => q.id === m.quote_id)) return toast("Ce message n'est rattaché à aucun devis : renvoyez-le depuis la fiche client.", true);
+  if (!confirm("Renvoyer cette relance pour le devis concerné ?")) return;
+  await sendNow(m.quote_id);
+}
+window.drRetryMsg = drRetryMsg;
+
 window.drAdminExport = drAdminExport;
 window.drAdminCopyEmails = drAdminCopyEmails;
 window.drAdminFilter = drAdminFilter;

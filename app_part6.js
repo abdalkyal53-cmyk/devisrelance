@@ -476,6 +476,15 @@ function drCopyQuoteNumber(id) {
   if (!q || !q.number) return;
   drCopyText(String(q.number), 'N° de devis copié.');
 }
+function drCopyQuoteList() {
+  const list = window.__drQuoteList || [];
+  if (!list.length) { drCopyText('', 'Aucun devis à copier.'); return; }
+  const lines = list.slice(0, 80).map(function (x) {
+    return x.number + ' · ' + quoteClient(x) + ' · ' + eur2(x.amount_cents) + (x.title ? ' · ' + x.title : '');
+  });
+  drCopyText(lines.join('\n'), lines.length + ' devis copiés.');
+}
+window.drCopyQuoteList = drCopyQuoteList;
 window.drCopyQuoteRecap = drCopyQuoteRecap;
 
 window.drShareQuote = drShareQuote;

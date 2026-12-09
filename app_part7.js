@@ -193,6 +193,46 @@ async function drRetryMsg(mid) {
 }
 window.drRetryMsg = drRetryMsg;
 
+
+/* Créer un client sans quitter la saisie du devis */
+function drQuickClient(btn) {
+  const wrap = btn.closest('.field');
+  const existing = document.getElementById('qc-box');
+  if (existing) { existing.remove(); return; }
+  const box = document.createElement('div');
+  box.id = 'qc-box';
+  box.style.cssText = 'margin-top:8px;padding:10px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;display:grid;gap:8px';
+  box.innerHTML = '<div class="row2"><div class="field"><label>Prénom</label><input id="qc-first" placeholder="Camille"/></div>' +
+    '<div class="field"><label>Nom</label><input id="qc-last"/></div></div>' +
+    '<div class="row2"><div class="field"><label>Téléphone</label><input id="qc-phone" placeholder="06 12 34 56 78"/></div>' +
+    '<div class="field"><label>E-mail</label><input id="qc-email" type="email"/></div></div>' +
+    '<div class="row" style="gap:8px"><button class="btn primary sm" type="button" id="qc-save">Créer et sélectionner</button>' +
+    '<button class="btn sm" type="button" id="qc-cancel">Annuler</button></div>';
+  wrap.appendChild(box);
+  document.getElementById('qc-cancel').addEventListener('click', function () { box.remove(); });
+  document.getElementById('qc-save').addEventListener('click', async function () {
+    const first = document.getElementById('qc-first').value.trim();
+    const phone = document.getElementById('qc-phone').value.trim();
+    if (!first || !phone) { toast('Prénom et téléphone sont nécessaires.', true); return; }
+    const payload = { company_id: S.company.id, first_name: first, last_name: document.getElementById('qc-last').value.trim() || null, phone: phone, email: document.getElementById('qc-email').value.trim() || null, channel: 'sms' };
+    const res = await sb.from('dr_clients').insert(payload).select().single();
+    if (res.error) { toast(res.error.message, true); return; }
+    const c = res.data;
+    S.clients.push(c);
+    const sel = document.querySelector('#f-quote select[name=client_id]');
+    if (sel) {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = (((c.first_name || '') + ' ' + (c.last_name || '')).trim());
+      sel.appendChild(o);
+      sel.value = c.id;
+    }
+    box.remove();
+    toast('Client créé et sélectionné.');
+  });
+}
+window.drQuickClient = drQuickClient;
+
 window.drAdminExport = drAdminExport;
 window.drAdminCopyEmails = drAdminCopyEmails;
 window.drAdminFilter = drAdminFilter;

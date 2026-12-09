@@ -664,6 +664,7 @@ function pageQuotes() {
       <option value="client"${S.sort === 'client' ? ' selected' : ''}>Nom du client</option>
     </select>
   </div>
+  <p class="small muted" style="margin:0 2px 10px">${list.length} client(s) affiché(s) sur ${S.clients.length}</p>
   <div class="panel">
     ${list.length ? `<table class="stack"><thead><tr><th>Client</th><th>N°</th><th>Chantier</th><th>Montant</th><th>Envoyé le</th><th>Validité</th><th>Dernière relance</th><th>Délai</th><th>Statut</th></tr></thead><tbody>
       ${list.map(x => { const last = S.messages.filter(m => m.quote_id === x.id && m.direction === 'out').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]; const nxt = nextScheduled(x.id);
@@ -695,6 +696,7 @@ function drClientsForAction() {
   if (q) list = list.filter(c => (((c.first_name || '') + ' ' + (c.last_name || '') + ' ' + (c.company || '') + ' ' + (c.phone || '')).toLowerCase().indexOf(q) > -1));
   if (S.onlyNoPhone) list = list.filter(c => !c.phone || !String(c.phone).trim());
   if (S.noQuote) list = list.filter(c => !(S.quotes || []).some(x => x.client_id === c.id));
+  if (S.newOnly) list = list.filter(c => c.created_at && (Date.now() - new Date(c.created_at).getTime()) <= 30 * 86400000);
   if (S.newOnly) list = list.filter(c => c.created_at && (Date.now() - new Date(c.created_at).getTime()) <= 30 * 86400000);
   if (S.recontactOnly) list = list.filter(c => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); if (!ds.length) return false; return (Date.now() - new Date(ds[ds.length - 1]).getTime()) > 30 * 86400000; });
   if (S.dupOnly) {

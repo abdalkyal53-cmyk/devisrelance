@@ -201,6 +201,14 @@ function clientModal(id) {
   });
 }
 
+function drCopyClientInfo(id) {
+  const c = S.clients.find(x => x.id === id); if (!c) return;
+  const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || c.company || '';
+  const lines = [name, c.company && c.company !== name ? c.company : '', c.phone ? 'Tél : ' + c.phone : '', c.email ? 'E-mail : ' + c.email : '', c.address ? 'Adresse : ' + c.address : ''].filter(Boolean);
+  drCopyText(lines.join('\n'), 'Coordonnées copiées');
+}
+window.drCopyClientInfo = drCopyClientInfo;
+
 function clientDetail(id) {
   const c = S.clients.find(x => x.id === id); if (!c) return;
   const qs = S.quotes.filter(q => q.client_id === id);
@@ -227,7 +235,8 @@ function clientDetail(id) {
     ${qs.length ? `<table><tbody>${qs.map(q => `<tr onclick="openQuote('${q.id}')"><td>${esc(q.number)}</td><td>${eur2(q.amount_cents)}</td><td class="t-right">${tag(q.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted">Aucun devis.</p>'}
     <h3 style="margin:18px 0 8px">Messages (${msgs.length})</h3>
     ${msgs.length ? msgs.slice(0, 5).map(m => `<div class="small" style="padding:8px 0;border-bottom:1px solid #F1F5F9"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)}<br/><span class="muted">${esc((m.body || '').slice(0, 120))}</span></div>`).join('') : '<p class="small muted">Aucun message.</p>'}
-    `, `<button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
+    `, `<button class="btn" onclick="drCopyClientInfo('${id}')">Copier les coordonnées</button>
+        <button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
         <button class="btn" onclick="toggleBlock('${id}')">${c.blocked ? 'Débloquer' : 'Ne plus contacter'}</button>
         <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>
         <button class="btn" onclick="drPrintClient('${id}')">Relevé client</button>

@@ -254,6 +254,10 @@ function pageDashboard() {
   const monthKey = now.toISOString().slice(0, 7);
   const signedMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === monthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
   const avgSigned = s.signed.length ? Math.round(s.signed.reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0) / s.signed.length) : 0;
+  const prevMonthKey = (() => { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); return d.toISOString().slice(0, 7); })();
+  const signedPrevMonth = S.quotes.filter(q => q.status === 'signe' && (q.signed_at || '').slice(0, 7) === prevMonthKey).reduce((a, b) => a + Number(b.signed_amount_cents || b.amount_cents || 0), 0);
+  const signedDeltaPct = signedPrevMonth > 0 ? Math.round(((signedMonth - signedPrevMonth) / signedPrevMonth) * 100) : 0;
+  const signedDeltaHtml = signedPrevMonth > 0 ? '<span class="goal-hint" style="color:' + (signedDeltaPct >= 0 ? '#16A34A' : '#DC2626') + '">' + (signedDeltaPct >= 0 ? '\u25B2 +' : '\u25BC ') + signedDeltaPct + ' % vs mois dernier</span>' : '';
   const goal = drGetGoal();
   const goalPct = goal ? Math.min(100, Math.round(signedMonth / goal * 100)) : 0;
   const goalRest = goal ? Math.max(0, goal - signedMonth) : 0;
@@ -290,7 +294,7 @@ function pageDashboard() {
       </div>
     </div>
     <div class="dh-side">
-      <div class="dh-kpi"><span>Signé ce mois</span><strong>${eur(signedMonth)}</strong></div>
+      <div class="dh-kpi"><span>Signé ce mois</span><strong>${eur(signedMonth)}</strong>${signedDeltaHtml}</div>
       <div class="dh-kpi"><span>Taux de conversion</span><strong>${s.conv} %</strong></div>
       <div class="dh-kpi"><span>Panier moyen signé</span><strong>${eur(avgSigned)}</strong></div>
       ${goalHtml}

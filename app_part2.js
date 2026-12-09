@@ -13,6 +13,7 @@ const NAV = [
 
 function shell() {
   const u = S.session.user;
+  const dueCount = (S.quotes || []).filter(relanceDue).length;
   const co = S.company || { name: 'Mon entreprise' };
   const meta = u.user_metadata || {};
   const full = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim() || u.email;
@@ -30,7 +31,7 @@ function shell() {
       <div class="brand" style="padding:4px 6px"><span class="logo" style="background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 16px rgba(30,58,138,.35)"><img src="icon-32.png" alt="DevisRelance" style="width:100%;height:100%;border-radius:9px;display:block;object-fit:cover"/></span> DevisRelance</div>
       <nav class="side-nav">
         ${[['Pilotage', ['dashboard', 'quotes', 'clients']], ['Relances', ['sequences', 'messages']], ['Analyse', ['stats']], ['Compte', ['settings', 'billing']]]
-          .map(([label, keys]) => `<div class="side-label">${label}</div>` + keys.map(k => { const row = NAV.find(n => n[0] === k); return `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[row[2]]}<span>${row[1]}</span></a>`; }).join('')).join('')}
+          .map(([label, keys]) => `<div class="side-label">${label}</div>` + keys.map(k => { const row = NAV.find(n => n[0] === k); const nb = (k === 'quotes' && dueCount) ? `<span class="nav-badge" title="${dueCount} relance${dueCount > 1 ? 's' : ''} due${dueCount > 1 ? 's' : ''}">${dueCount}</span>` : ''; return `<a class="side-link ${S.page === k ? 'on' : ''}" href="#/${k}">${I[row[2]]}<span>${row[1]}</span>${nb}</a>`; }).join('')).join('')}
         ${isAdminUser() ? `<div class="side-label">Administration</div><a class="side-link ${S.page === 'admin' ? 'on' : ''}" href="#/admin">${I.shield || I.cog}<span>Administrateur</span></a>` : ''}
       </nav>
       <div class="side-foot">
@@ -64,7 +65,7 @@ function shell() {
     <button data-act="note"><i>${I.note}</i><span>Note</span></button>
   </div>
   <nav class="mobile-bar">
-    ${[['dashboard','Accueil',I.dash],['quotes','Devis',I.quote],['clients','Clients',I.users],['sequences','Relances',I.send],['messages','Historique',I.chat]].map(([k,l,ic]) => `<button class="${S.page === k ? 'on' : ''}" data-nav="${k}"><i>${ic}</i><span>${l}</span></button>`).join('')}
+    ${[['dashboard','Accueil',I.dash],['quotes','Devis',I.quote],['clients','Clients',I.users],['sequences','Relances',I.send],['messages','Historique',I.chat]].map(([k,l,ic]) => `<button class="${S.page === k ? 'on' : ''}" data-nav="${k}"><i>${ic}</i><span>${l}${k === 'quotes' && dueCount ? ' · ' + dueCount : ''}</span></button>`).join('')}
   </nav>`;
 
   $('#logout').addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.hash = '#/login'; location.reload(); });

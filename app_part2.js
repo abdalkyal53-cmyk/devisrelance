@@ -807,6 +807,7 @@ function pageClients() {
     });
   }
   const q = (S.cq || '').toLowerCase();
+  const telHref = (p) => String(p == null ? '' : p).replace(/[^0-9+]/g, '');
   const caSigne = cid => S.quotes.filter(x => x.client_id === cid && x.status === 'signe').reduce((a, x) => a + Number(x.signed_amount_cents || x.amount_cents || 0), 0);
   const caTotal = S.clients.reduce((a, c) => a + caSigne(c.id), 0);
   const caAttente = cid => S.quotes.filter(x => x.client_id === cid && ['envoye', 'attente', 'relance_programmee'].includes(x.status)).reduce((a, x) => a + Number(x.amount_cents || 0), 0);
@@ -838,8 +839,8 @@ function pageClients() {
         return `<tr onclick="clientDetail('${c.id}')">
         <td data-l="Nom"><span class="strong">${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}</span>${c.blocked ? ' <span class="tag refuse">Bloqué</span>' : ''}${isDup(c) ? ' <span class="tag refuse" title="Même numéro qu’un autre client">Doublon</span>' : ''}</td>
         <td data-l="Entreprise">${esc(c.company || '—')}</td>
-        <td data-l="Téléphone">${esc(c.phone || '—')}</td>
-        <td data-l="E-mail">${esc(c.email || '—')}</td>
+        <td data-l="Téléphone">${String(c.phone || '').trim() ? `<a href="tel:${esc(telHref(c.phone))}" onclick="event.stopPropagation()" title="Appeler ce client" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${esc(c.phone)}</a>` : '—'}</td>
+        <td data-l="E-mail">${String(c.email || '').trim() ? `<a href="mailto:${esc(String(c.email).trim())}" onclick="event.stopPropagation()" title="Écrire à ce client" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${esc(c.email)}</a>` : '—'}</td>
         <td data-l="Canal"><span class="tag interesse">${c.channel.toUpperCase()}</span></td>
         <td data-l="Devis">${n}</td>
         <td data-l="Dernier devis">${(() => { const ds = S.quotes.filter(x => x.client_id === c.id && x.sent_on).map(x => x.sent_on).sort(); return ds.length ? dt(ds[ds.length - 1]) : '<span class="muted">—</span>'; })()}</td>

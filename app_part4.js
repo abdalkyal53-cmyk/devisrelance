@@ -66,8 +66,8 @@ function quoteModal(id, presetClientId) {
   modal(q ? 'Modifier le devis' : 'Nouveau devis', `
     <form id="f-quote">
       <div class="row2">
-        <div class="field"><label>Client</label><select name="client_id" required>${S.clients.map(c => `<option value="${c.id}" ${(q && q.client_id === c.id) || (!q && presetClientId === c.id) ? 'selected' : ''}>${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}${c.company ? ' — ' + esc(c.company) : ''}</option>`).join('')}</select>
-          ${S.clients.length ? '' : '<div class="small" style="color:#B45309;margin-top:4px">Aucun client : créez-en un d\'abord.</div>'}</div>
+        <div class="field"><label>Client</label><select name="client_id" required>${S.clients.map(c => `<option value="${c.id}" ${(q && q.client_id === c.id) || (!q && presetClientId === c.id) ? 'selected' : ''}>${esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim())}${c.company ? ' — ' + esc(c.company) : ''}</option>`).join('')}</select><button class="btn sm" type="button" style="margin-top:6px" onclick="drQuickClient(this)">＋ Nouveau client</button>
+          ${S.clients.length ? '' : '<div class="small" style="color:#B45309;margin-top:4px">Aucun client : créez-en un juste au-dessus.</div>'}</div>
         <div class="field"><label>Numéro du devis</label><input name="number" value="${esc(num)}" required/></div>
       </div>
       <div class="field"><label>Chantier / objet</label><input name="title" value="${esc(q ? q.title || '' : '')}" placeholder="Rénovation salle de bain"/></div>

@@ -922,3 +922,9 @@ html[data-fb="3"] .btn.primary{border:2px solid #000;box-shadow:0 6px 0 -1px rgb
 .dh-goal .goal-hint{display:block;text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:500;color:rgba(255,255,255,.74);margin-top:7px}
 .dh-goal .linkbtn{background:none;border:0;padding:0;margin-left:6px;font:inherit;font-size:10.5px;letter-spacing:0;text-transform:none;color:#F2CC8F;text-decoration:underline;cursor:pointer}
 @media(max-width:760px){.dh-goal{flex:1 1 100%;min-width:0}}
+
+
+/* Retour en haut de page */
+#dr-top{position:fixed;right:14px;bottom:74px;width:40px;height:40px;border-radius:50%;border:1px solid #E2E8F0;background:#FFFFFF;color:#0F172A;box-shadow:0 6px 18px rgba(15,23,42,.16);display:none;align-items:center;justify-content:center;z-index:60;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
+#dr-top.on{display:flex}
+@media(min-width:900px){#dr-top{bottom:20px}}

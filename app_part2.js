@@ -51,6 +51,7 @@ function shell() {
         <div class="top-title"><span class="tt-name">${S.page === 'admin' ? 'Administrateur' : (NAV.find(n => n[0] === S.page) || ['', 'Tableau de bord'])[1]}</span><span class="tt-date">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
         <div class="search">${I.search}<input id="global-search" placeholder="Rechercher un devis, un client…" value="${esc(S.q)}"/></div>
         <button class="icon-btn quick" id="fab" title="Actions rapides" aria-label="Actions rapides">${I.plus}</button>
+        <button class="icon-btn" id="dr-sync" aria-label="Actualiser les données" title="Dernière synchro : ${S.lastSync ? new Date(S.lastSync).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '—'} · Cliquer pour actualiser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg></button>
         <button class="icon-btn" id="bell" title="Notifications">${I.bell}${S.activities.length ? '<span class="dot"></span>' : ''}</button>
         <a class="btn primary" href="#/quotes" id="new-quote-top" style="white-space:nowrap">＋ Nouveau devis</a>
         <div class="avatar" title="${esc(full)}">${esc(initials(meta.first_name, meta.last_name))}</div>
@@ -71,6 +72,7 @@ function shell() {
   $('#logout').addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.hash = '#/login'; location.reload(); });
   $('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
   $('#bell').addEventListener('click', showActivity);
+  const sy = $('#dr-sync'); if (sy) sy.addEventListener('click', function () { drManualSync(); });
   $('#fab').addEventListener('click', () => $('#fab-menu').classList.toggle('hide'));
   $$('#fab-menu button').forEach(b => b.addEventListener('click', () => { $('#fab-menu').classList.add('hide'); fabAction(b.dataset.act); }));
   $$('[data-nav]').forEach(b => b.addEventListener('click', () => { location.hash = '#/' + b.dataset.nav; }));

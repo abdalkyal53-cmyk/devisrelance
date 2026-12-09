@@ -133,6 +133,28 @@ function drCopyDaily() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyDaily = drCopyDaily;
+function drCopyMonth() {
+  const now = new Date();
+  const mk = now.toISOString().slice(0, 7);
+  const monthLabel = now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const created = S.quotes.filter(q => String(q.created_at || q.sent_on || '').slice(0, 7) === mk);
+  const signed = S.quotes.filter(q => q.status === 'signe' && String(q.signed_at || q.updated_at || '').slice(0, 7) === mk);
+  const signedAmt = signed.reduce((a, q) => a + Number(q.signed_amount_cents || q.amount_cents || 0), 0);
+  const sentAmt = created.reduce((a, q) => a + Number(q.amount_cents || 0), 0);
+  const goal = drGetGoal();
+  const taux = created.length ? Math.round((signed.length / created.length) * 100) : 0;
+  const lines = ['Point du mois — ' + monthLabel];
+  lines.push('Devis créés : ' + created.length + ' · ' + eur(sentAmt));
+  lines.push('Devis signés : ' + signed.length + ' · ' + eur(signedAmt));
+  lines.push('Taux de signature : ' + taux + ' %');
+  if (goal) lines.push('Objectif : ' + Math.min(100, Math.round((signedAmt / goal) * 100)) + ' % (' + eur(signedAmt) + ' sur ' + eur(goal) + ')');
+  const txt = lines.join('\n');
+  const done = () => toast('Point du mois copié.');
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); done(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
+}
+window.drCopyMonth = drCopyMonth;
+
 
 function drPrintWeekly() {
   var co = S.company || {};
@@ -290,7 +312,7 @@ function pageDashboard() {
       <div class="dh-actions">
         <button class="btn dh-cta" onclick="quoteModal()">＋ Nouveau devis</button>
         <a class="btn dh-ghost" href="#/sequences">Voir les relances</a>
-        <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button>
+        <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button><button class="btn dh-ghost" onclick="drCopyMonth()">Copier le point du mois</button>
         <button class="btn dh-ghost" onclick="drPrintWeekly()">Rapport de la semaine</button>
       </div>
     </div>

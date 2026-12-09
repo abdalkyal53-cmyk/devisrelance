@@ -928,3 +928,11 @@ html[data-fb="3"] .btn.primary{border:2px solid #000;box-shadow:0 6px 0 -1px rgb
 #dr-top{position:fixed;right:14px;bottom:74px;width:40px;height:40px;border-radius:50%;border:1px solid #E2E8F0;background:#FFFFFF;color:#0F172A;box-shadow:0 6px 18px rgba(15,23,42,.16);display:none;align-items:center;justify-content:center;z-index:60;font-size:16px;line-height:1;cursor:pointer;touch-action:manipulation}
 #dr-top.on{display:flex}
 @media(min-width:900px){#dr-top{bottom:20px}}
+
+/* ---------- Bandeau hors ligne ---------- */
+.dr-netbar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:9500;display:flex;align-items:center;gap:9px;max-width:min(520px,calc(100vw - 28px));padding:11px 16px;border-radius:14px;background:linear-gradient(135deg,#9A3412,#B45309);color:#FFF7ED;font-size:13px;font-weight:600;line-height:1.35;box-shadow:0 14px 34px rgba(120,53,15,.38),0 2px 0 rgba(255,255,255,.12) inset;border:1px solid rgba(255,237,213,.28);opacity:0;pointer-events:none;transform:translate(-50%,160%);transition:transform .28s cubic-bezier(.22,.8,.3,1),opacity .22s ease}
+.dr-netbar.on{opacity:1;transform:translate(-50%,0)}
+.dr-net-dot{width:8px;height:8px;border-radius:50%;background:#FDBA74;flex:0 0 auto;box-shadow:0 0 0 3px rgba(253,186,116,.28);animation:dr-net-pulse 1.7s ease-in-out infinite}
+@keyframes dr-net-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(max-width:760px){.dr-netbar{bottom:calc(84px + env(safe-area-inset-bottom,0px));font-size:12.5px;padding:10px 13px;border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.dr-netbar{transition:none}.dr-net-dot{animation:none}}

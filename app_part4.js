@@ -355,6 +355,7 @@ function openQuote(id) {
         <button class="btn" onclick="drQuoteImage('${id}')">Devis en image</button>
         <button class="btn" onclick="drCopyQuoteRecap('${id}')">Copier le récapitulatif</button>
         <button class="btn" onclick="drCopyQuoteNumber('${id}')" title="Copier uniquement le numéro du devis">Copier le n°</button>
+        <button class="btn" onclick="drCopyLastMessage('${id}')" title="Copier le texte de la dernière relance envoyée">Copier la dernière relance</button>
         <button class="btn" onclick="drCallbackModal('${id}')">${drCallbackOf(id) ? 'Rappel : ' + dt(drCallbackOf(id)) : 'Me rappeler'}</button>
         <button class="btn" onclick="drDuplicateQuote('${id}')">Dupliquer</button>
         <button class="btn" onclick="drShareQuote('${id}','wa')">WhatsApp</button>

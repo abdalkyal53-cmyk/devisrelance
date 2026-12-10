@@ -558,3 +558,23 @@ function drAdminFilter(v){
     tr.style.display=(!q||s.indexOf(q)>=0)?'':'none';
   });
 }
+
+function drCopyQuoteMessage(id) {
+  var q = S.quotes.filter(function (x) { return x.id === id; })[0];
+  if (!q) return;
+  var c = S.clients.filter(function (x) { return x.id === q.client_id; })[0] || {};
+  var co = S.company || {};
+  var st = (S.steps || [])[0] || {};
+  var tpl = st.template || "Bonjour [Prénom], je reviens vers vous concernant le devis [Numéro]. Avez-vous pu l'étudier ? [Signature entreprise]";
+  var body = tpl
+    .replace(/\[Prénom\]/g, c.first_name || '')
+    .replace(/\[Nom\]/g, c.last_name || '')
+    .replace(/\[Entreprise\]/g, co.name || '')
+    .replace(/\[Numéro\]/g, q.number || '')
+    .replace(/\[Montant\]/g, ((Number(q.amount_cents) || 0) / 100).toFixed(2).replace('.', ',') + ' €')
+    .replace(/\[Date du devis\]/g, q.created_at ? dt(q.created_at) : '')
+    .replace(/\[Chantier\]/g, q.title || '')
+    .replace(/\[Signature entreprise\]/g, (S.settings && S.settings.signature) || co.signature || co.name || '');
+  drCopyText(body, 'Message du devis copié');
+}
+window.drCopyQuoteMessage = drCopyQuoteMessage;

@@ -135,6 +135,27 @@ function drCopyDaily() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyDaily = drCopyDaily;
+function drCopyAgenda14() {
+  const now = Date.now();
+  const key = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const items = (S.scheduled || []).filter(x => x.send_at && new Date(x.send_at).getTime() >= now && new Date(x.send_at).getTime() <= now + 14 * 86400000).sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)));
+  if (!items.length) { toast('Aucune relance programmee sur 14 jours.', true); return; }
+  const days = [];
+  items.forEach(x => { const k = key(x.send_at); const last = days[days.length - 1]; if (last && last.k === k) last.rows.push(x); else days.push({ k: k, rows: [x] }); });
+  const lines = ['Agenda des relances - 14 prochains jours', items.length + ' envoi' + (items.length > 1 ? 's' : '') + ' programme' + (items.length > 1 ? 's' : '')];
+  days.forEach(g => {
+    const d = new Date(g.k + 'T12:00:00');
+    lines.push('');
+    lines.push(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' - ' + g.rows.length + ' envoi' + (g.rows.length > 1 ? 's' : ''));
+    g.rows.forEach(x => {
+      const q = (S.quotes || []).find(y => y.id === x.quote_id);
+      const h = new Date(x.send_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      lines.push('- ' + h + ' : ' + (q ? quoteClient(q) + ' (' + q.number + ')' : 'Devis') + ' - ' + String(x.channel || '').toUpperCase());
+    });
+  });
+  drCopyText(lines.join('\n'), 'Agenda des 14 jours copie.');
+}
+
 function drCopyWeek() {
   const now = new Date();
   const from = new Date(now.getTime() - 6 * 86400000); from.setHours(0, 0, 0, 0);
@@ -179,6 +200,7 @@ function drCopyMonth() {
 }
 window.drCopyMonth = drCopyMonth;
 window.drCopyWeek = drCopyWeek;
+window.drCopyAgenda14 = drCopyAgenda14;
 function copyCallbackList() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const list = (S.quotes || []).filter(q => !['signe', 'refuse', 'archive'].includes(q.status) && drCallbackOf(q.id) && drCallbackOf(q.id) <= todayIso)

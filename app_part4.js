@@ -237,6 +237,24 @@ function drCopyClientInfo(id) {
 }
 window.drCopyClientInfo = drCopyClientInfo;
 
+function drCopyClientHistory(id) {
+  const c = S.clients.find(x => x.id === id); if (!c) return;
+  const qs = S.quotes.filter(q => q.client_id === id).sort((a, b) => String(b.created_at || b.sent_on || '').localeCompare(String(a.created_at || a.sent_on || '')));
+  if (!qs.length) { toast('Aucun devis pour ce client.', true); return; }
+  const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || c.company || 'Client';
+  const st = (q) => q.status === 'signe' ? 'signe' : q.status === 'refuse' ? 'refuse' : q.status === 'brouillon' ? 'brouillon' : q.status === 'archive' ? 'archive' : 'en cours';
+  const lines = ['Historique devis - ' + name];
+  qs.forEach(q => {
+    const d = q.sent_on || q.created_at;
+    lines.push('- ' + q.number + ' - ' + eur2(q.amount_cents) + ' - ' + st(q) + (d ? ' - ' + new Date(d).toLocaleDateString('fr-FR') : '') + (q.title ? ' - ' + q.title : ''));
+  });
+  const total = qs.reduce((a, q) => a + Number(q.amount_cents || 0), 0);
+  lines.push('Total : ' + qs.length + ' devis - ' + eur2(total));
+  drCopyText(lines.join('\n'), 'Historique client copie');
+}
+window.drCopyClientHistory = drCopyClientHistory;
+
+
 function clientDetail(id) {
   const c = S.clients.find(x => x.id === id); if (!c) return;
   const qs = S.quotes.filter(q => q.client_id === id);
@@ -264,7 +282,7 @@ function clientDetail(id) {
     ${qs.length ? `<table><tbody>${qs.map(q => `<tr onclick="openQuote('${q.id}')"><td>${esc(q.number)}</td><td>${eur2(q.amount_cents)}</td><td class="t-right">${tag(q.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted">Aucun devis.</p>'}
     <h3 style="margin:18px 0 8px">Messages (${msgs.length})</h3>
     ${msgs.length ? msgs.slice(0, 5).map(m => `<div class="small" style="padding:8px 0;border-bottom:1px solid #F1F5F9"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)}<br/><span class="muted">${esc((m.body || '').slice(0, 120))}</span></div>`).join('') : '<p class="small muted">Aucun message.</p>'}
-    `, `<button class="btn" onclick="drCopyClientInfo('${id}')">Copier les coordonnées</button>
+    `, `<button class="btn" onclick="drCopyClientInfo('${id}')">Copier les coordonnées</button><button class="btn" onclick="drCopyClientHistory('${id}')">Copier l’historique</button>
         <button class="btn danger" onclick="deleteClient('${id}')">Supprimer</button>
         <button class="btn" onclick="toggleBlock('${id}')">${c.blocked ? 'Débloquer' : 'Ne plus contacter'}</button>
         <button class="btn primary" onclick="clientModal('${id}')">Modifier</button>

@@ -135,6 +135,28 @@ function drCopyDaily() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyDaily = drCopyDaily;
+function drCopyWeek() {
+  const now = new Date();
+  const from = new Date(now.getTime() - 6 * 86400000); from.setHours(0, 0, 0, 0);
+  const inWeek = (v) => { if (!v) return false; const d = new Date(v); return d >= from && d <= now; };
+  const created = (S.quotes || []).filter(q => inWeek(q.created_at || q.sent_on));
+  const signed = (S.quotes || []).filter(q => q.status === 'signe' && inWeek(q.signed_at || q.updated_at));
+  const createdAmt = created.reduce((a, q) => a + Number(q.amount_cents || 0), 0);
+  const signedAmt = signed.reduce((a, q) => a + Number(q.signed_amount_cents || q.amount_cents || 0), 0);
+  const late = (S.scheduled || []).filter(x => new Date(x.send_at).getTime() < Date.now()).length;
+  const taux = created.length ? Math.round((signed.length / created.length) * 100) : 0;
+  const fmt = (d) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const lines = ['Point de la semaine — du ' + fmt(from) + ' au ' + fmt(now)];
+  lines.push('Devis créés : ' + created.length + ' · ' + eur(createdAmt));
+  lines.push('Devis signés : ' + signed.length + ' · ' + eur(signedAmt));
+  lines.push('Taux de signature : ' + taux + ' %');
+  if (late) lines.push('Relances en retard : ' + late);
+  const txt = lines.join('\n');
+  const done = () => toast('Point de la semaine copié.');
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); done(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
+}
+
 function drCopyMonth() {
   const now = new Date();
   const mk = now.toISOString().slice(0, 7);
@@ -156,6 +178,7 @@ function drCopyMonth() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fallback); else fallback();
 }
 window.drCopyMonth = drCopyMonth;
+window.drCopyWeek = drCopyWeek;
 function copyCallbackList() {
   const todayIso = new Date().toISOString().slice(0, 10);
   const list = (S.quotes || []).filter(q => !['signe', 'refuse', 'archive'].includes(q.status) && drCallbackOf(q.id) && drCallbackOf(q.id) <= todayIso)
@@ -337,7 +360,7 @@ function pageDashboard() {
       <div class="dh-actions">
         <button class="btn dh-cta" onclick="quoteModal()">＋ Nouveau devis</button>
         <a class="btn dh-ghost" href="#/sequences">Voir les relances</a>
-        <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button><button class="btn dh-ghost" onclick="drCopyMonth()">Copier le point du mois</button>
+        <button class="btn dh-ghost" onclick="drCopyDaily()">Copier le résumé</button><button class="btn dh-ghost" onclick="drCopyMonth()">Copier le point du mois</button><button class="btn dh-ghost" onclick="drCopyWeek()">Copier la semaine</button>
         <button class="btn dh-ghost" onclick="drPrintWeekly()">Rapport de la semaine</button>
       </div>
     </div>

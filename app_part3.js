@@ -10,7 +10,7 @@ function drAgenda14() {
   items.forEach(x => { const k = key(x.send_at); const last = days[days.length - 1]; if (last && last.k === k) last.rows.push(x); else days.push({ k, rows: [x] }); });
   const todayCount = (days.find(g => g.k === todayK) || { rows: [] }).rows.length;
   return `<div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><h2>Agenda des relances</h2><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">${items.length} envoi${items.length > 1 ? 's' : ''} sur 14 jours${todayCount ? ' · ' + todayCount + " aujourd'hui" : ''}</span><button class="btn sm" type="button" onclick="drAgendaIcs()" title="Ajouter les relances à votre agenda">Exporter (.ics)</button></div></div>
+    <div class="panel-head"><h2>Agenda des relances</h2><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">${items.length} envoi${items.length > 1 ? 's' : ''} sur 14 jours${todayCount ? ' · ' + todayCount + " aujourd'hui" : ''}</span><button class="btn sm" type="button" onclick="drAgendaIcs()" title="Ajouter les relances à votre agenda">Exporter (.ics)</button><button class="btn sm" type="button" onclick="drCopyAgenda14()" title="Copier le planning des relances">Copier</button></div></div>
     <div style="padding:4px 18px 14px">${days.map(g => {
       const d = new Date(g.k + 'T12:00:00');
       const lbl = g.k === todayK ? "Aujourd'hui" : g.k === tomK ? 'Demain' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });

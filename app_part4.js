@@ -195,6 +195,11 @@ function clientModal(id) {
   $('#save-client').addEventListener('click', async () => {
     const f = new FormData($('#f-client'));
     const payload = { company_id: S.company.id, first_name: f.get('first_name').trim(), last_name: f.get('last_name') || null, company: f.get('company') || null, phone: f.get('phone').trim(), email: f.get('email') || null, address: f.get('address') || null, channel: f.get('channel'), notes: f.get('notes') || null };
+    const telNorm = String(payload.phone || '').replace(/[^0-9]/g, '');
+    if (!id && telNorm) {
+      const dup = (S.clients || []).find(c => String(c.phone || '').replace(/[^0-9]/g, '') === telNorm);
+      if (dup && !confirm('Un client utilise déjà ce numéro : ' + (((dup.first_name || '') + ' ' + (dup.last_name || '')).trim() || dup.company || 'sans nom') + '. Créer quand même ?')) return;
+    }
     const res = id ? await sb.from('dr_clients').update(payload).eq('id', id) : await sb.from('dr_clients').insert(payload);
     if (res.error) return toast(res.error.message, true);
     toast(id ? 'Client mis à jour.' : 'Client créé.'); closeModal(); await loadContext(); renderPage();

@@ -245,11 +245,12 @@ function clientDetail(id) {
   const caSigne = qs.filter(q => q.status === 'signe').reduce((a, q) => a + Number(q.signed_amount_cents || q.amount_cents || 0), 0);
   const caAttente = enCours.reduce((a, q) => a + Number(q.amount_cents || 0), 0);
   const nextRel = (S.scheduled || []).filter(x => qs.some(q => q.id === x.quote_id)).sort((a, b) => a.send_at.localeCompare(b.send_at))[0];
+  const lastIn = msgs.filter(m => m.direction === 'in').sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
   modal(esc(((c.first_name || '') + ' ' + (c.last_name || '')).trim()), `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px">
       <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px"><div class="small muted">CA signé</div><div class="strong" style="color:#16A34A">${caSigne ? eur2(caSigne) : '—'}</div></div>
       <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px"><div class="small muted">En attente (${enCours.length})</div><div class="strong" style="color:#B45309">${caAttente ? eur2(caAttente) : '—'}</div></div>
-      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px"><div class="small muted">Prochaine relance</div><div class="strong">${nextRel ? dts(nextRel.send_at) : '—'}</div></div>
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px"><div class="small muted">Prochaine relance</div><div class="strong">${nextRel ? dts(nextRel.send_at) : '—'}</div></div><div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px"><div class="small muted">Dernière réponse</div><div class="strong" style="color:${lastIn ? '#16A34A' : 'inherit'}">${lastIn ? dts(lastIn.created_at) : '—'}</div></div>
     </div>
     <div style="display:grid;gap:8px;font-size:13.5px;margin-bottom:16px">
       <div><span class="muted">Entreprise :</span> ${esc(c.company || '—')}</div>

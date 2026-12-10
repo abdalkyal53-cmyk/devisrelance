@@ -377,7 +377,7 @@ function openQuote(id) {
         <button class="btn" onclick="drCopyLastMessage('${id}')" title="Copier le texte de la dernière relance envoyée">Copier la dernière relance</button>
         <button class="btn" onclick="drCallbackModal('${id}')">${drCallbackOf(id) ? 'Rappel : ' + dt(drCallbackOf(id)) : 'Me rappeler'}</button>
         <button class="btn" onclick="drDuplicateQuote('${id}')">Dupliquer</button>
-        <button class="btn" onclick="drShareQuote('${id}','wa')">WhatsApp</button>
+        <button class="btn" onclick="drShareQuote('${id}','wa')">WhatsApp</button><button class="btn" onclick="drCopyQuoteMessage('${id}')">Copier le message</button>
         <button class="btn" onclick="drShareQuote('${id}','mail')">E-mail</button>
         <button class="btn" onclick="drPrintQuote('${id}')">Aperçu du devis</button>
         ${["signe","refuse","archive"].includes(q.status) ? '' : `<button class="btn" onclick="drExtendValidity('${id}',30)" title="Reporter la date de validité de 30 jours">Prolonger +30 j</button>`}

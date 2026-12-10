@@ -277,6 +277,26 @@ async function drExtendValidity(qid, days) {
   renderPage();
 }
 
+async function drExtendExpired(days) {
+  const open = ['envoye', 'attente', 'relance_programmee', 'interesse'];
+  const n = Number(days) || 30;
+  const list = (S.quotes || []).filter(q => open.includes(q.status) && q.valid_until && new Date(q.valid_until).getTime() < Date.now());
+  if (!list.length) { toast('Aucun devis expiré à prolonger.'); return; }
+  if (!confirm('Prolonger de ' + n + ' jours la validité de ' + list.length + ' devis expiré' + (list.length > 1 ? 's' : '') + ' ?')) return;
+  let ok = 0, ko = 0, total = 0;
+  for (const q of list) {
+    const base = Math.max(new Date(q.valid_until).getTime() || 0, Date.now());
+    const nextIso = new Date(base + n * 86400000).toISOString().slice(0, 10);
+    const { error } = await sb.from('dr_quotes').update({ valid_until: nextIso }).eq('id', q.id);
+    if (error) { ko++; continue; }
+    ok++; total += Number(q.amount_cents) || 0;
+    try { await sb.from('dr_activities').insert({ company_id: S.company.id, client_id: q.client_id, type: 'note', label: 'Validité prolongée au ' + dt(nextIso) + ' (' + (q.number || '') + ')' }); } catch (e) { }
+  }
+  toast(ok + ' devis prolongé' + (ok > 1 ? 's' : '') + ' de ' + n + ' j' + (ko ? ' · ' + ko + ' échec(s)' : '') + (ok ? ' · ' + eur2(total) + ' toujours en jeu' : '') + '.');
+  await loadContext();
+  renderPage();
+}
+
 function openQuote(id) {
   const q = S.quotes.find(x => x.id === id); if (!q) return;
   const c = S.clients.find(x => x.id === q.client_id) || {};

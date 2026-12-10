@@ -369,6 +369,7 @@ function openQuote(id) {
     `, `${q.status === 'archive' ? `<button class="btn" onclick="restoreQuote('${id}')">Restaurer</button>` : `<button class="btn" onclick="archiveQuote('${id}')">Archiver</button>`}
         <button class="btn danger" onclick="deleteQuote('${id}')">Supprimer</button>
         ${q.client_id ? `<button class="btn" onclick="clientDetail('${q.client_id}')">Fiche client</button>` : ''}
+        ${q.client_id ? `<button class="btn" onclick="drCopyClientInfo('${q.client_id}')">Coordonnées client</button>` : ''}
         <button class="btn" onclick="quoteModal('${id}')">Modifier</button>
         <button class="btn" onclick="drQuoteImage('${id}')">Devis en image</button>
         <button class="btn" onclick="drCopyQuoteRecap('${id}')">Copier le récapitulatif</button>

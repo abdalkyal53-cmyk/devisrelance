@@ -659,6 +659,11 @@ function pageQuotes() {
   list = list.slice().sort((a, b) => {
     if (sk === 'montant') return (Number(b.amount_cents) || 0) - (Number(a.amount_cents) || 0);
     if (sk === 'client') return quoteClient(a).localeCompare(quoteClient(b), 'fr');
+    if (sk === 'validite') {
+      const va = a.valid_until ? new Date(a.valid_until).getTime() : Number.MAX_SAFE_INTEGER;
+      const vb = b.valid_until ? new Date(b.valid_until).getTime() : Number.MAX_SAFE_INTEGER;
+      return va - vb;
+    }
     if (sk === 'delai') {
       const ta = a.sent_on ? new Date(a.sent_on).getTime() : Number.MAX_SAFE_INTEGER;
       const tb = b.sent_on ? new Date(b.sent_on).getTime() : Number.MAX_SAFE_INTEGER;
@@ -689,6 +694,7 @@ function pageQuotes() {
     <select class="q-sort" id="quote-sort" aria-label="Trier les devis">
       <option value="recent"${(S.sort || 'recent') === 'recent' ? ' selected' : ''}>Plus récents</option>
       <option value="delai"${S.sort === 'delai' ? ' selected' : ''}>À relancer en premier</option>
+      <option value="validite"${S.sort === 'validite' ? ' selected' : ''}>Validité la plus proche</option>
       <option value="montant"${S.sort === 'montant' ? ' selected' : ''}>Montant décroissant</option>
       <option value="client"${S.sort === 'client' ? ' selected' : ''}>Nom du client</option>
     </select>

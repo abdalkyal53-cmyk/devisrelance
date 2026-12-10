@@ -261,6 +261,13 @@ function drCopyText(txt, okMsg) {
     navigator.clipboard.writeText(txt).then(done).catch(() => drCopyTextFallback(txt, done));
   } else drCopyTextFallback(txt, done);
 }
+window.drCopyLastMessage = function (qid) {
+  const m = (S.messages || []).filter(x => x.quote_id === qid).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+  if (!m) return toast('Aucune relance enregistrée pour ce devis.', true);
+  const txt = String(m.body || '');
+  if (!txt) return toast('Message vide.', true);
+  drCopyText(txt, 'Dernière relance copiée.');
+};
 window.drCopyScheduled = function (id) {
   const s2 = (S.scheduled || []).find(x => x.id === id);
   const txt = drScheduledText(s2);

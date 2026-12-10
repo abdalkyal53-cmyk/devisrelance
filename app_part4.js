@@ -350,6 +350,7 @@ function openQuote(id) {
     ${msgs.length ? `<div style="max-height:220px;overflow:auto">${msgs.map(m => `<div style="padding:9px 0;border-bottom:1px solid #F1F5F9"><div class="small"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)} · <span class="muted">${m.status}</span></div><div class="small muted" style="margin-top:3px">${esc(m.body)}</div></div>`).join('')}</div>` : '<p class="small muted">Aucune relance envoyée pour l\'instant.</p>'}
     `, `${q.status === 'archive' ? `<button class="btn" onclick="restoreQuote('${id}')">Restaurer</button>` : `<button class="btn" onclick="archiveQuote('${id}')">Archiver</button>`}
         <button class="btn danger" onclick="deleteQuote('${id}')">Supprimer</button>
+        ${q.client_id ? `<button class="btn" onclick="clientDetail('${q.client_id}')">Fiche client</button>` : ''}
         <button class="btn" onclick="quoteModal('${id}')">Modifier</button>
         <button class="btn" onclick="drQuoteImage('${id}')">Devis en image</button>
         <button class="btn" onclick="drCopyQuoteRecap('${id}')">Copier le récapitulatif</button>

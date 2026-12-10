@@ -421,7 +421,7 @@ function exportQuotesCsv() {
   const cbDue = x => { const d = drCallbackOf(x.id); return !!d && d <= new Date().toISOString().slice(0, 10); };
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
   if (S.filter !== 'tous' && S.filter !== 'archive') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : S.filter === 'expire' ? expire(x) : S.filter === 'inactif' ? stale14(x) : S.filter === 'cb' ? cbDue(x) : x.status === S.filter);
-  if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  if (q) list = list.filter(x => { if (((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q)) return true; const qd = q.replace(/[^0-9]/g, ''); if (qd.length < 2) return false; const amt = ((Number(x.amount_cents) || 0) / 100).toFixed(2).replace('.', ','); return amt.replace(/[^0-9]/g, '').includes(qd); });
   const inPeriod = x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') { const t = new Date(x.created_at || x.sent_on || 0).getTime(); return t >= Date.now() - 30 * 86400000; } if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; };
   if (S.period && S.period !== 'tout') list = list.filter(inPeriod);
   const cell = v => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -546,7 +546,7 @@ function drQuotesForAction() {
   const stale14 = x => attente(x) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 14 * 86400000;
   let list = S.quotes.filter(x => S.filter === 'archive' ? x.status === 'archive' : x.status !== 'archive');
   if (S.filter !== 'tous') list = list.filter(x => S.filter === 'attente' ? attente(x) : S.filter === 'retard' ? retard(x) : S.filter === 'sansrelance' ? sansRelance(x) : S.filter === 'relancedue' ? relanceDue(x) : S.filter === 'repondu' ? avecReponse(x) : S.filter === 'bientot' ? bientot(x) : S.filter === 'expire' ? expire(x) : S.filter === 'inactif' ? stale14(x) : x.status === S.filter);
-  if (q) list = list.filter(x => ((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q));
+  if (q) list = list.filter(x => { if (((x.number || '') + ' ' + (x.title || '') + ' ' + quoteClient(x)).toLowerCase().includes(q)) return true; const qd = q.replace(/[^0-9]/g, ''); if (qd.length < 2) return false; const amt = ((Number(x.amount_cents) || 0) / 100).toFixed(2).replace('.', ','); return amt.replace(/[^0-9]/g, '').includes(qd); });
   if (S.period && S.period !== 'tout') {
     list = list.filter(x => { if (S.period === 'mois') return (x.created_at || x.sent_on || '').slice(0, 7) === new Date().toISOString().slice(0, 7); if (S.period === '30j') return new Date(x.created_at || x.sent_on || 0).getTime() >= Date.now() - 30 * 86400000; if (S.period === 'annee') return (x.created_at || x.sent_on || '').slice(0, 4) === String(new Date().getFullYear()); return true; });
   }
@@ -668,7 +668,7 @@ function pageQuotes() {
   ${(() => { const stale = S.quotes.filter(x => ['envoye','attente','relance_programmee'].includes(x.status) && x.sent_on && (Date.now() - new Date(x.sent_on).getTime()) > 14 * 86400000); if (!stale.length) return ''; const amt = stale.reduce((t, x) => t + (Number(x.amount_cents) || 0), 0); return `<div class="panel" style="margin-bottom:14px"><div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center"><div><div style="font-weight:600">${stale.length} devis sans réponse depuis plus de 14 jours</div><div class="small muted">${eur2(amt)} en jeu — un rappel ferme aide à débloquer la décision.</div></div><button class="btn" data-filter="inactif">Voir ces devis</button></div></div>`; })()}
   <div class="q-toolbar">
     <div class="filters">${drHasFilters ? '<button class="chip" type="button" onclick="drResetQuoteFilters()" title="Effacer la recherche, le filtre et la période">Réinitialiser</button>' : ''}${filters.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${l} · ${countFor(k)}</button>`).join('')}</div>
-    <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro ou chantier" value="${esc(S.q)}"/></div>
+    <div class="q-search">${I.search}<input id="quote-search" placeholder="Filtrer par client, numéro, chantier ou montant" value="${esc(S.q)}"/></div>
     ${list.length ? '<button class="chip" type="button" onclick="drCopyQuoteList()" title="Copier les devis affichés (client, numéro, montant, chantier)">Copier la liste</button>' : ''}
     <select class="q-sort" id="quote-period" aria-label="Période">
       <option value="tout"${(S.period || 'tout') === 'tout' ? ' selected' : ''}>Toutes les périodes</option>

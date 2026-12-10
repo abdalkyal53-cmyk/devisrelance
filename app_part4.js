@@ -362,7 +362,7 @@ function openQuote(id) {
       ${q.status === 'signe' ? `<div><span class="muted">Signé le</span><br/>${q.signed_at ? dt(q.signed_at) : dt(q.updated_at)}</div>` : ''}
       <div><span class="muted">Prochaine relance</span><br/>${next ? dts(next.send_at) + ' · ' + next.channel.toUpperCase() + ` <span style="display:inline-flex;gap:4px;margin-left:6px"><button class="btn sm" type="button" onclick="drPostponeRelance('${id}',3)" title="Reporter de 3 jours">+3 j</button><button class="btn sm" type="button" onclick="drPostponeRelance('${id}',7)" title="Reporter de 7 jours">+7 j</button></span>` : '—'}</div><div><span class="muted">Dernière réponse</span><br/>${(() => { const r = msgs.filter(m => m.direction === 'in')[0]; return r ? '<span style="color:#16A34A;font-weight:600">' + dts(r.created_at) + '</span>' : '<span class="muted">Aucune</span>'; })()}</div>
     </div>
-    ${(() => { const notes = (S.activities || []).filter(a => a.type === 'note' && (a.client_id === q.client_id || a.quote_id === q.id)).slice(0, 3); const cn = c.notes ? `<div class="small" style="margin-top:6px"><strong>Fiche client :</strong> ${esc(c.notes)}</div>` : ''; return (notes.length || cn) ? `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;margin-bottom:14px"><div class="small strong" style="margin-bottom:4px">Notes internes</div>${cn}${notes.map(n => `<div class="small muted" style="margin-top:4px">• ${esc(n.label)} <span style="opacity:.7">· ${dts(n.created_at)}</span></div>`).join('')}</div>` : ''; })()}
+    ${(() => { const notes = (S.activities || []).filter(a => a.type === 'note' && (a.client_id === q.client_id || a.quote_id === q.id)).slice(0, 3); const cn = c.notes ? `<div class="small" style="margin-top:6px"><strong>Fiche client :</strong> ${esc(c.notes)}</div>` : ''; return `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;margin-bottom:14px"><div class="small strong" style="margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Notes internes</span><button class="btn sm" type="button" onclick="drQuickNote('${id}')" title="Ajouter une note interne à ce devis">＋ Note</button></div>${cn}${notes.length ? notes.map(n => `<div class="small muted" style="margin-top:4px">• ${esc(n.label)} <span style="opacity:.7">· ${dts(n.created_at)}</span></div>`).join('') : '<div class="small muted" style="margin-top:4px">Aucune note pour l\'instant.</div>'}</div>`; })()}
     ${q.pdf_url ? `<a class="btn" href="${esc(q.pdf_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:14px">Ouvrir le devis PDF</a>` : ''}
     <h3 style="margin:6px 0 8px">Historique des relances</h3>
     ${msgs.length ? `<div style="max-height:220px;overflow:auto">${msgs.map(m => `<div style="padding:9px 0;border-bottom:1px solid #F1F5F9"><div class="small"><strong>${m.channel.toUpperCase()}</strong> · ${dts(m.created_at)} · <span class="muted">${m.status}</span></div><div class="small muted" style="margin-top:3px">${esc(m.body)}</div><div style="margin-top:4px"><button class="btn sm" type="button" onclick="drCopyMsg('${m.id}')" title="Copier ce message">Copier</button></div></div>`).join('')}</div>` : '<p class="small muted">Aucune relance envoyée pour l\'instant.</p>'}
@@ -437,3 +437,27 @@ function fabAction(act) {
   if (act === 'relance') relanceModal();
   if (act === 'note') noteModal();
 }
+
+/* Note interne rapide depuis la fiche devis */
+function drQuickNote(qid) {
+  const q = S.quotes.find(x => x.id === qid); if (!q) return;
+  modal('Note interne — devis ' + esc(q.number),
+    '<div class="field"><label>Note</label><textarea id="qn-text" style="min-height:110px" placeholder="Ex. le client rappelle lundi, il compare avec un autre devis"></textarea></div>' +
+    '<div class="small muted">La note reste privée : elle apparaît dans la fiche du devis et dans celle du client.</div>',
+    '<button class="btn" type="button" onclick="closeModal()">Annuler</button><button class="btn primary" type="button" id="qn-save">Enregistrer</button>');
+  const btn = document.getElementById('qn-save');
+  if (!btn) return;
+  btn.addEventListener('click', async function () {
+    const el = document.getElementById('qn-text');
+    const v = el ? String(el.value || '').trim() : '';
+    if (!v) { toast('Écrivez la note.', true); return; }
+    btn.disabled = true;
+    const { error } = await sb.from('dr_activities').insert({ company_id: S.company.id, client_id: q.client_id || null, type: 'note', label: v });
+    btn.disabled = false;
+    if (error) { toast(error.message, true); return; }
+    toast('Note ajoutée.');
+    await loadContext();
+    openQuote(qid);
+  });
+}
+window.drQuickNote = drQuickNote;

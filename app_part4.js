@@ -201,6 +201,29 @@ function clientModal(id) {
   });
 }
 
+function drImportClients() {
+  modal('Importer des clients', '<p class="small muted" style="margin-top:0">Un client par ligne : nom ; téléphone ; e-mail ; entreprise (facultatif).</p><textarea id="imp-clients" rows="8" placeholder="Jean Dupont;06 12 34 56 78;jean@exemple.fr&#10;SARL Toiture Martin;07 98 76 54 32;;Toiture Martin" style="width:100%;font-family:inherit"></textarea>', '<button class="btn" onclick="closeModal()">Annuler</button><button class="btn primary" id="imp-go">Importer</button>');
+  document.getElementById('imp-go').addEventListener('click', async () => {
+    const raw = document.getElementById('imp-clients').value || '';
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const rows = [];
+    lines.forEach((l, n) => {
+      const parts = l.split(/[;\t]/).map(x => x.trim());
+      if (n === 0 && /^(nom|name)/i.test(parts[0] || '')) return;
+      const name = parts[0] || ''; if (!name) return;
+      const bits = name.split(/\s+/);
+      const first = bits.shift() || '';
+      const last = bits.join(' ') || null;
+      rows.push({ company_id: S.company.id, first_name: first, last_name: last, phone: (parts[1] || '').trim(), email: (parts[2] || '').trim() || null, company: (parts[3] || '').trim() || null, channel: 'sms' });
+    });
+    if (!rows.length) return toast('Aucune ligne valide à importer.', true);
+    const { error } = await sb.from('dr_clients').insert(rows);
+    if (error) return toast(error.message, true);
+    toast(rows.length + ' client(s) importé(s).');
+    closeModal(); await loadContext(); renderPage();
+  });
+}
+
 function drCopyClientInfo(id) {
   const c = S.clients.find(x => x.id === id); if (!c) return;
   const name = ((c.first_name || '') + ' ' + (c.last_name || '')).trim() || c.company || '';
